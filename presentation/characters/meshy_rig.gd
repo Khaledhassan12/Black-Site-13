@@ -48,8 +48,8 @@ const SAMPLE_FPS := 30.0
 ## trigger), the left cups the fore-end.
 const GRIP_CURL := {"Thumb": [15.0, 30.0, 25.0], "Index": [25.0, 50.0, 35.0], "Middle": [70.0, 80.0, 50.0],
 		"Ring": [75.0, 80.0, 50.0], "Pinky": [80.0, 80.0, 50.0]}
-const SUPPORT_CURL := {"Thumb": [10.0, 20.0, 15.0], "Index": [35.0, 40.0, 25.0], "Middle": [40.0, 45.0, 30.0],
-		"Ring": [45.0, 45.0, 30.0], "Pinky": [50.0, 45.0, 30.0]}
+const SUPPORT_CURL := {"Thumb": [16.0, 28.0, 20.0], "Index": [48.0, 56.0, 36.0], "Middle": [56.0, 62.0, 42.0],
+		"Ring": [62.0, 64.0, 42.0], "Pinky": [68.0, 64.0, 42.0]}
 ## First person the left hand cradles the fore-end from below
 ## (ArmoredRig.FP_SUPPORT_PALM): its fingers close further, round the far
 ## side.
@@ -65,7 +65,7 @@ const MESHY_GRIP_SCALE := 2.0  ## a touch smaller than ArmoredRig: slimmer hands
 const FP_FORWARD := {"spacer": 0.05}
 ## Third person: the slim characters bring a long gun back a little for the
 ## left hand to reach its fore-end (ArmoredRig.MAX_PULL_BACK, metres).
-const PULL_BACK := {"operative": 0.06, "spacer": 0.06}
+const PULL_BACK := {"operative": 0.04, "spacer": 0.035}
 ## First person: the Spacer's long, spiked glove fingers stood out past the
 ## weapon even closed; its hands are drawn smaller still
 ## (ArmoredRig.FP_HAND_SCALE).
@@ -146,10 +146,11 @@ static func anims_path(c: String) -> String:
 
 
 func setup(color: Color) -> void:
-	# The aim-up clip retargets badly onto these skeletons (the right hand
-	# drops to the hip): looking up keeps the level aim pose; the weapon
-	# still tilts.
+	# Both aim-up and aim-down clips retarget badly onto these skeletons
+	# (dropping the arm or rolling the spine sideways); ArmoredRig pitches the
+	# spine, head and weapon procedurally instead.
 	_aim_up = 0.0
+	_aim_down = 0.0
 	_color = color
 	tier = "high" if full_detail else current_tier()
 	_model = (load(rig_scene_path(character)) as PackedScene).instantiate()
@@ -264,16 +265,25 @@ func _grip_local() -> Transform3D:
 	return _grips[character]
 
 
-## First person: the palm against the handle, fingers curled round it
-## (GRIP_CURL), in this character's hand frames.
+## Hand frames: right palm against the handle, left palm cradling the fore-end
+## (returning right fingers, right palm, right palm centre, left frame, left
+## palm centre in each hand bone's space).
 func _fp_hand() -> Array:
 	var h := _hand_frame(_skeleton, "Right")
 	var l := _hand_frame(_skeleton, "Left")
-	return [h.y, h.z, h * FP_PALM_CENTRE, Basis(-l.x, l.y, l.z)]
+	return [h.y, h.z, h * FP_PALM_CENTRE, Basis(-l.x, l.y, l.z), l * FP_PALM_CENTRE]
 
 
 func _arm_chains() -> Array:
 	return [["RightArm", "RightForeArm", "RightHand"], ["LeftArm", "LeftForeArm", "LeftHand"]]
+
+
+func _leg_bones() -> Dictionary:
+	return {
+		"hips": "Hips",
+		"legs": [["LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase"],
+				["RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]],
+	}
 
 
 func _chest_bone() -> String:

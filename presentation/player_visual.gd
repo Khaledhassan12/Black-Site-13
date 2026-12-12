@@ -54,8 +54,8 @@ const SHELL_SECONDS := 0.3
 ## before switching, so it doesn't flicker at the edge); past it the clips
 ## advance every 2nd frame, past FAR_RANGE every 3rd, and off screen every
 ## OFFSCREEN_EVERY (shadows can still show them).
-const IK_RANGE := 15.0
-const FAR_RANGE := 30.0
+const IK_RANGE := 35.0
+const FAR_RANGE := 45.0
 const OFFSCREEN_EVERY := 6
 ## Half the body's extent, for the on-screen test (metres).
 const BODY_RADIUS := 1.2

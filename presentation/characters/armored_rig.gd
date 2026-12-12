@@ -24,28 +24,25 @@ const MAX_LEG_TWIST := deg_to_rad(35.0)
 const GRIP_EULER := Vector3(0.0, PI * 0.5, PI * 0.5)
 const GRIP_OFFSET := Vector3(0.0, 0.08, 0.03)
 const GRIP_SCALE := 2.6
-## How much of the look pitch the head follows (the rest is the aim pose's
-## arms and spine).
-const HEAD_PITCH := 0.6
+## How much of the look pitch the head and upper spine follow.
+const HEAD_PITCH := 0.72
+const SPINE_PITCH := 0.45
 ## Third person: the weapon is shouldered, its handle this far from the
 ## right shoulder (look-direction axes: right, up, forward is -Z); the arms
 ## reach for it (HoldWeapon), the left hand to the model's Support marker.
-## A little right of and below the shoulder, the weapon in front of the
-## chest rather than out at the side (from the front, the left hand hid
-## behind the right); far enough out that the right forearm and hand clear
-## the bulkier chests (checked against the meshes in Blender).
-const SHOULDER_TO_HANDLE := Vector3(0.1, -0.13, -0.48)
+const SHOULDER_TO_HANDLE := Vector3(0.01, -0.12, -0.45)
 ## Third person: the right elbow points out to the side, a little down and
 ## forward (skeleton space: the body faces +Z, its right is -X), as when
 ## shouldering a rifle; down and back, it folded the forearm into the torso.
-const TP_RIGHT_ELBOW := Vector3(-1.0, -0.6, 0.5)
+const TP_RIGHT_ELBOW := Vector3(-1.0, -0.6, 0.35)
 ## Third person: the left elbow points out to the left and a little down
 ## and forward, keeping the forearm off the chest as it reaches across for
 ## the fore-end; down and back, it lay along the Sentinel's chest plate.
-const TP_LEFT_ELBOW := Vector3(1.0, -0.4, 0.2)
-## Holding a weapon the chest turns this far to the right (a bladed stance),
-## bringing the left shoulder forward so the left hand reaches the fore-end.
-const BLADE := deg_to_rad(40.0)
+const TP_LEFT_ELBOW := Vector3(1.0, -0.5, 0.2)
+## Holding a weapon the chest turns this far to the right from neutral forward
+## (a bladed stance), bringing the left shoulder forward so the left hand
+## reaches the fore-end without twisting the torso sideways.
+const BLADE := deg_to_rad(46.0)
 ## A long gun comes back towards the shoulder at most this far (metres) for
 ## the left hand to reach its fore-end (_pull_back). Held this close in, the
 ## left hand reaches without; brought back, the right hand went into the
@@ -55,7 +52,20 @@ const MAX_PULL_BACK := 0.0
 ## Weapons held otherwise than shouldered: id -> [handle from the right
 ## shoulder (as SHOULDER_TO_HANDLE), chest turn]. The pistol is pushed out
 ## in front, both hands on it, the chest squarer.
-const HOLDS := {&"mag_pistol": [Vector3(0.14, -0.04, -0.57), deg_to_rad(30.0)]}
+const HOLDS := {&"mag_pistol": [Vector3(-0.08, -0.05, -0.45), deg_to_rad(14.0)]}
+## Third-person weapon switch animation duration (seconds).
+const SWITCH_SECONDS := 0.28
+## Third-person recoil kickback (weapon back/up, pitch radians, spine pitch).
+const RECOIL_KICK := Vector3(0.0, 0.018, 0.065)
+const RECOIL_PITCH := 0.16
+const RECOIL_TORSO_PITCH := 0.09
+## Progressive weights for orienting the spine chain (lowest to chest) cleanly
+## towards the aim direction, keeping subtle waist sway from locomotion.
+const SPINE_WEIGHTS := [0.45, 0.78, 1.0]
+## Third-person pistol support hand: wraps cleanly around the front/left of
+## the right hand and grip (thumbs-forward two-handed pistol hold).
+const PISTOL_SUPPORT_FINGERS := Vector3(0.85, -0.1, -0.5)
+const PISTOL_SUPPORT_PALM := Vector3(0.4, 0.45, 0.8)
 ## Hand on the handle (_fp_hand): how far the fingers point down from the
 ## barrel and in across it (tan of the angles), and where the hand's palm
 ## centre goes relative to the handle (metres, weapon axes: right, up,
@@ -67,11 +77,17 @@ const HOLDS := {&"mag_pistol": [Vector3(0.14, -0.04, -0.57), deg_to_rad(30.0)]}
 const FP_FINGER_DROP := 0.2
 const FP_FINGER_IN := 0.3
 const FP_PALM_AT := Vector3(-0.015, -0.005, 0.01)
-## The left hand on the fore-end (weapon axes): fingers forward and across
-## to the right, palm against its left side. (Palm up would roll the forearm
-## half a turn from the rest pose and wring the elbow.)
-const SUPPORT_FINGERS := Vector3(0.6, 0.0, -1.0)
-const SUPPORT_PALM := Vector3(1.0, -0.3, 0.0)
+## Third-person right hand on the pistol grip: seated slightly higher and
+## forward so the thumb web locks behind the tang and the index finger reaches
+## the trigger.
+const TP_PALM_AT := Vector3(-0.005, 0.012, -0.016)
+## The left hand cradling the fore-end from underneath (weapon axes): fingers
+## forward and slightly across, palm facing up and into the fore-end so the
+## fingers wrap up around its right side rather than sticking out past it.
+const SUPPORT_FINGERS := Vector3(0.45, 0.15, -1.0)
+const SUPPORT_PALM := Vector3(0.2, 1.0, 0.0)
+const TP_SUPPORT_AT := Vector3(-0.005, -0.018, 0.0)
+const FP_SUPPORT_AT := Vector3(0.0, -0.012, 0.0)
 ## The most a forearm rolls about its own axis (radians); the wrist takes
 ## the rest. The forearm turns whole from the elbow, so more twists the
 ## elbow's skin.
@@ -113,10 +129,23 @@ var _glow: float = 0.0
 var _flash: float = 0.0
 var _state_name: String = ""
 var _look_pitch: float = 0.0
+var _move_blend := Vector2.ZERO
+var _crouch_blend: float = 0.0
+var _sprint_blend: float = 0.0
+var _slide_blend: float = 0.0
+## Procedural third-person firing recoil spring and weapon-switch transition.
+var _recoil: float = 0.0
+var _recoil_vel: float = 0.0
+var _switch_t: float = 0.0
+var _hold_offset := SHOULDER_TO_HANDLE
+var _hold_blade: float = BLADE
+var _hold_ready: bool = false
 ## The held weapon's transform in this rig's space, set by _hold_weapon.
 var _weapon_local := Transform3D()
-## The aim blend's upper end: 1 uses the aim-up clip fully.
+## The aim blend's vertical bounds (0 on MeshyRig: procedural spine pitch
+## handles look pitch cleanly without retargeted aim-up/down distortion).
 var _aim_up: float = 1.0
+var _aim_down: float = -1.0
 ## The held weapon's Grip and Support markers (its own space).
 var _grip_at := Vector3.ZERO
 var _support_at := Vector3.ZERO
@@ -126,12 +155,14 @@ var _support_at := Vector3.ZERO
 var _b_chest := -1
 var _b_chest_parent := -1
 var _b_spine := PackedInt32Array()  ## the chest and the two spine bones below it, lowest first
+var _spine_rests: Array[Basis] = []
 var _b_head := -1
 var _b_head_parent := -1
 var _head_rest := Basis()
 var _arms: Array[PackedInt32Array] = []
 ## Per arm, skeleton space: [upper arm rest, forearm rest, hand rest] global
-## rests, the shoulder's offset from its parent, and the two bone lengths.
+## rests, the shoulder's offset from its parent, the two bone lengths, and
+## parent-relative local rest bases & bone axes for twist-free IK.
 var _arm_rests: Array = []
 ## Animation detail (set_detail): the arms' IK, the bladed stance and the
 ## head levelling run only when `_ik`; the tree advances every `_anim_every`
@@ -140,6 +171,7 @@ var _ik := true
 var _anim_every := 1
 var _anim_phase := 0
 var _anim_dt := 0.0
+var _posed := false
 var _hold: HoldWeapon
 
 
@@ -318,25 +350,45 @@ func _armor() -> Dictionary:
 # --- Animation ---
 
 ## Layers `library` (the CLIPS, for this skeleton) in an AnimationTree; aim
-## and shoot drive only `upper_bones`.
+## and shoot drive only `upper_bones`. Synthesizes lateral strafe and backpedal
+## clips once per library so sideways movement uses a real 2D BlendSpace instead
+## of twisting a forward run sideways.
 func _build_tree(library: AnimationLibrary, upper_bones: Array) -> void:
+	_ensure_directional_clips(library)
 	var player := AnimationPlayer.new()
 	_model.add_child(player)
 	player.add_animation_library("", library)
 	var bt := AnimationNodeBlendTree.new()
-	var loco := AnimationNodeBlendSpace1D.new()
-	for pt in [["Idle", 0.0], ["Walk", 1.8], ["Jog_Fwd", 4.6], ["Sprint", 7.5]]:
+	var loco := AnimationNodeBlendSpace2D.new()
+	loco.min_space = Vector2(-6.5, -6.0)
+	loco.max_space = Vector2(6.5, 8.5)
+	loco.sync = true
+	for pt in [
+		["Idle", Vector2(0.0, 0.0)],
+		["Walk", Vector2(0.0, 2.0)],
+		["Jog_Fwd", Vector2(0.0, 5.2)],
+		["Sprint", Vector2(0.0, 8.0)],
+		["Strafe_Left", Vector2(-5.2, 0.0)],
+		["Strafe_Right", Vector2(5.2, 0.0)],
+		["Jog_Back", Vector2(0.0, -5.0)],
+	]:
 		loco.add_blend_point(_clip(pt[0]), pt[1], -1, pt[0])
-	loco.min_space = 0.0
-	loco.max_space = 8.0
 	bt.add_node("loco", loco)
 	var loco_ts := AnimationNodeTimeScale.new()
 	bt.add_node("loco_ts", loco_ts)
 	bt.connect_node("loco_ts", 0, "loco")
-	var crouch := AnimationNodeBlendSpace1D.new()
-	crouch.add_blend_point(_clip("Crouch_Idle"), 0.0, -1, "idle")
-	crouch.add_blend_point(_clip("Crouch_Fwd"), 2.5, -1, "fwd")
-	crouch.max_space = 3.0
+	var crouch := AnimationNodeBlendSpace2D.new()
+	crouch.min_space = Vector2(-3.5, -3.5)
+	crouch.max_space = Vector2(3.5, 3.5)
+	crouch.sync = true
+	for pt in [
+		["Crouch_Idle", Vector2(0.0, 0.0)],
+		["Crouch_Fwd", Vector2(0.0, 2.6)],
+		["Crouch_Left", Vector2(-2.6, 0.0)],
+		["Crouch_Right", Vector2(2.6, 0.0)],
+		["Crouch_Back", Vector2(0.0, -2.6)],
+	]:
+		crouch.add_blend_point(_clip(pt[0]), pt[1], -1, pt[0])
 	bt.add_node("crouch", crouch)
 	bt.add_node("air", _clip("Jump"))
 	var state := AnimationNodeTransition.new()
@@ -397,6 +449,9 @@ func _cache_bones() -> void:
 		var below := sk.get_bone_parent(_b_spine[0])
 		if below >= 0:
 			_b_spine.insert(0, below)
+	_spine_rests.clear()
+	for b: int in _b_spine:
+		_spine_rests.append(sk.get_bone_global_rest(b).basis.orthonormalized())
 	_b_head = sk.find_bone("Head")
 	_b_head_parent = sk.get_bone_parent(_b_head)
 	if _b_head >= 0:
@@ -409,8 +464,14 @@ func _cache_bones() -> void:
 		var h := sk.find_bone(chain[2])
 		_arms.append(PackedInt32Array([u, f, h, sk.get_bone_parent(u)]))
 		var rests := [sk.get_bone_global_rest(u), sk.get_bone_global_rest(f), sk.get_bone_global_rest(h)]
+		var ru_b: Basis = (rests[0] as Transform3D).basis.orthonormalized()
+		var rf_b: Basis = (rests[1] as Transform3D).basis.orthonormalized()
+		var u_axis_local := ru_b.inverse() * ((rests[1] as Transform3D).origin - (rests[0] as Transform3D).origin).normalized()
+		var f_axis_local := rf_b.inverse() * ((rests[2] as Transform3D).origin - (rests[1] as Transform3D).origin).normalized()
 		_arm_rests.append([rests[0], rests[1], rests[2], sk.get_bone_rest(u).origin,
-				rests[0].origin.distance_to(rests[1].origin), rests[1].origin.distance_to(rests[2].origin)])
+				rests[0].origin.distance_to(rests[1].origin), rests[1].origin.distance_to(rests[2].origin),
+				sk.get_bone_rest(u).basis.orthonormalized(), u_axis_local,
+				sk.get_bone_rest(f).basis.orthonormalized(), f_axis_local])
 
 
 ## Animation detail, for characters far away or off screen (PlayerVisual):
@@ -428,12 +489,16 @@ func set_detail(ik: bool, anim_every: int, phase: int = 0) -> void:
 
 func _advance(delta: float) -> void:
 	_anim_dt += delta
-	if not _tree.active or _anim_every <= 0 or (Engine.get_process_frames() + _anim_phase) % _anim_every != 0:
+	if not _tree.active or _anim_every <= 0:
 		return
+	if _posed and (Engine.get_process_frames() + _anim_phase) % _anim_every != 0:
+		return
+	_posed = true
 	_tree.advance(_anim_dt)
 	_anim_dt = 0.0
 	if not _ik:
-		_hold_weapon()  # the modifier is off: just aim the weapon
+		_level_head()
+		_hold_weapon()  # the modifier is off: keep the head level and weapon in hand
 		_place_weapon()
 
 
@@ -474,93 +539,326 @@ static func _clip(name: String) -> AnimationNodeAnimation:
 	return a
 
 
+## Hips and [left, right] leg bone chains ([thigh, calf, foot, toe]) for
+## synthesizing directional strafe and backpedal clips.
+func _leg_bones() -> Dictionary:
+	return {
+		"hips": "pelvis",
+		"legs": [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", "foot_r", "ball_r"]],
+	}
+
+
+## Adds lateral strafe and backpedal clips to `library` once per skeleton using
+## two-bone leg IK, phase-locked with Jog_Fwd (left foot plants at phase 0,
+## right foot at phase PI) so BlendSpace2D blends diagonals smoothly.
+func _ensure_directional_clips(library: AnimationLibrary) -> void:
+	if library.has_animation("Strafe_Left"):
+		return
+	var sk := _skeleton
+	var skel_path := String(_model.get_path_to(sk))
+	var spec := _leg_bones()
+	var hips_name: String = spec["hips"]
+	var hips_b := sk.find_bone(hips_name)
+	if hips_b < 0:
+		return
+	var idle_ref: Animation = library.get_animation("Idle") if library.has_animation("Idle") else null
+	var crouch_ref: Animation = library.get_animation("Crouch_Idle") if library.has_animation("Crouch_Idle") else idle_ref
+	library.add_animation("Strafe_Left", _make_gait_clip(sk, skel_path, hips_name, spec["legs"], idle_ref, 1.0, false, false))
+	library.add_animation("Strafe_Right", _make_gait_clip(sk, skel_path, hips_name, spec["legs"], idle_ref, -1.0, false, false))
+	library.add_animation("Jog_Back", _make_gait_clip(sk, skel_path, hips_name, spec["legs"], idle_ref, 0.0, true, false))
+	library.add_animation("Crouch_Left", _make_gait_clip(sk, skel_path, hips_name, spec["legs"], crouch_ref, 1.0, false, true))
+	library.add_animation("Crouch_Right", _make_gait_clip(sk, skel_path, hips_name, spec["legs"], crouch_ref, -1.0, false, true))
+	library.add_animation("Crouch_Back", _make_gait_clip(sk, skel_path, hips_name, spec["legs"], crouch_ref, 0.0, true, true))
+
+
+## Synthesizes one looping gait clip in skeleton space (model faces +Z, model
+## left is +X): `strafe_dir` = +1 left / -1 right, or `back` = true for backpedal.
+static func _make_gait_clip(sk: Skeleton3D, skel_path: String, hips_name: String, legs: Array,
+		ref_anim: Animation, strafe_dir: float, back: bool, crouched: bool) -> Animation:
+	var length := 1.05 if crouched else (0.78 if back else 0.64)
+	var frames := 24
+	var out := Animation.new()
+	out.length = length
+	out.loop_mode = Animation.LOOP_LINEAR
+
+	var hips_b := sk.find_bone(hips_name)
+	var hips_parent := sk.get_bone_parent(hips_b)
+	var hips_rest := sk.get_bone_global_rest(hips_b)
+	var hips_parent_rest := sk.get_bone_global_rest(hips_parent).basis.orthonormalized() if hips_parent >= 0 else Basis.IDENTITY
+	var h := maxf(hips_rest.origin.y, 0.01)
+
+	# Copy upper-body / static reference tracks (excluding hips and legs we write).
+	var driven := {hips_name: true}
+	var leg_data := []
+	for side_idx in 2:
+		var chain: Array = legs[side_idx]
+		for bn: String in chain:
+			driven[bn] = true
+		var u := sk.find_bone(chain[0])
+		var f := sk.find_bone(chain[1])
+		var a := sk.find_bone(chain[2])
+		var toe := sk.find_bone(chain[3])
+		var ru := sk.get_bone_global_rest(u)
+		var rf := sk.get_bone_global_rest(f)
+		var ra := sk.get_bone_global_rest(a)
+		var ru_b := ru.basis.orthonormalized()
+		var rf_b := rf.basis.orthonormalized()
+		var u_axis := ru_b.inverse() * (rf.origin - ru.origin).normalized()
+		var f_axis := rf_b.inverse() * (ra.origin - rf.origin).normalized()
+		leg_data.append({
+			"side": 1.0 if side_idx == 0 else -1.0,
+			"u": u, "f": f, "a": a, "toe": toe,
+			"names": chain,
+			"hip_local": sk.get_bone_rest(u).origin,
+			"l1": ru.origin.distance_to(rf.origin),
+			"l2": rf.origin.distance_to(ra.origin),
+			"rest_local_u": sk.get_bone_rest(u).basis.orthonormalized(),
+			"u_axis": u_axis,
+			"rest_local_f": sk.get_bone_rest(f).basis.orthonormalized(),
+			"f_axis": f_axis,
+			"foot_rest_origin": ra.origin,
+			"foot_rest_basis": ra.basis.orthonormalized(),
+			"toe_rest_rot": sk.get_bone_rest(toe).basis.orthonormalized().get_rotation_quaternion() if toe >= 0 else Quaternion.IDENTITY,
+		})
+
+	if ref_anim != null:
+		for t in ref_anim.get_track_count():
+			var path := ref_anim.track_get_path(t)
+			var bn := String(path.get_concatenated_subnames())
+			if driven.has(bn):
+				continue
+			if ref_anim.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				var nt := out.add_track(Animation.TYPE_ROTATION_3D)
+				out.track_set_path(nt, path)
+				var q := ref_anim.rotation_track_interpolate(t, 0.0)
+				out.rotation_track_insert_key(nt, 0.0, q)
+				out.rotation_track_insert_key(nt, length, q)
+
+	var hips_pos_tr := out.add_track(Animation.TYPE_POSITION_3D)
+	out.track_set_path(hips_pos_tr, NodePath(skel_path + ":" + hips_name))
+	var hips_rot_tr := out.add_track(Animation.TYPE_ROTATION_3D)
+	out.track_set_path(hips_rot_tr, NodePath(skel_path + ":" + hips_name))
+	var leg_tracks := []
+	for ld: Dictionary in leg_data:
+		var trs := []
+		for bn: String in ld["names"]:
+			if sk.find_bone(bn) >= 0:
+				var tr := out.add_track(Animation.TYPE_ROTATION_3D)
+				out.track_set_path(tr, NodePath(skel_path + ":" + bn))
+				trs.append(tr)
+			else:
+				trs.append(-1)
+		leg_tracks.append(trs)
+
+	var stride_scale := 0.65 if crouched else 1.0
+	for k in frames + 1:
+		var frac := float(k) / float(frames)
+		var time := length * frac
+		var phi := TAU * frac
+		# Athletic hip height with subtle double-frequency bounce per cycle.
+		var bob := absf(sin(phi))
+		var hips_y := h * (0.58 + 0.025 * bob) if crouched else h * (0.87 + 0.038 * bob)
+		var hips_x := -strafe_dir * h * 0.03 * cos(phi)
+		var hips_z := hips_rest.origin.z + (-h * 0.16 if crouched else (-h * 0.02 if back else 0.0))
+		var hips_origin := Vector3(hips_rest.origin.x + hips_x, hips_y, hips_z)
+		var hip_yaw := strafe_dir * deg_to_rad(10.0)
+		var hip_pitch := deg_to_rad(22.0 if crouched else (5.0 if back else 9.0))
+		var hip_roll := -strafe_dir * deg_to_rad(4.0)
+		var hips_global_b := Basis(Vector3.UP, hip_yaw) * Basis(Vector3.RIGHT, hip_pitch) \
+				* Basis(Vector3.BACK, hip_roll) * hips_rest.basis.orthonormalized()
+		var hips_xf := Transform3D(hips_global_b, hips_origin)
+		out.position_track_insert_key(hips_pos_tr, time, hips_origin)
+		out.rotation_track_insert_key(hips_rot_tr, time, (hips_parent_rest.inverse() * hips_global_b).get_rotation_quaternion())
+
+		for side_idx in 2:
+			var ld: Dictionary = leg_data[side_idx]
+			var trs: Array = leg_tracks[side_idx]
+			var side: float = ld["side"]
+			var p := phi if side_idx == 0 else (phi + PI)
+			var c := cos(p)
+			var swing := maxf(-sin(p), 0.0)
+			var f_rest: Vector3 = ld["foot_rest_origin"]
+			var target := f_rest
+			if back:
+				target.x = f_rest.x
+				target.z = f_rest.z - h * 0.28 * stride_scale * c
+				target.y = f_rest.y + h * (0.08 if crouched else 0.15) * swing
+			else:
+				# Side-shuffle: lead leg steps wide outward, trail leg gathers cleanly
+				# toward center with slight front-back stagger so boots never cross.
+				var is_lead := side * strafe_dir > 0.0
+				var bias := (0.12 if is_lead else -0.02) * stride_scale
+				var amp := 0.17 * stride_scale
+				target.x = f_rest.x + strafe_dir * h * (bias + amp * c)
+				target.z = f_rest.z + (h * 0.06 if is_lead else -h * 0.06) + h * 0.02 * sin(p)
+				target.y = f_rest.y + h * (0.07 if crouched else 0.13) * swing
+
+			var hip_pos := hips_xf * (ld["hip_local"] as Vector3)
+			var l1: float = ld["l1"]
+			var l2: float = ld["l2"]
+			var to_target := target - hip_pos
+			var d := clampf(to_target.length(), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
+			var dir := to_target.normalized()
+			var a_len := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+			var pole := Vector3(side * 0.25 + strafe_dir * 0.15, 0.08, 1.0).normalized()
+			var bend := (pole - dir * pole.dot(dir)).normalized()
+			var knee := hip_pos + dir * a_len + bend * sqrt(maxf(l1 * l1 - a_len * a_len, 0.0))
+			var ankle := hip_pos + dir * d
+
+			var base_u := hips_global_b * (ld["rest_local_u"] as Basis)
+			var base_u_dir := (base_u * (ld["u_axis"] as Vector3)).normalized()
+			var upper := Basis(Quaternion(base_u_dir, (knee - hip_pos).normalized())) * base_u
+			out.rotation_track_insert_key(trs[0], time, (hips_global_b.inverse() * upper).get_rotation_quaternion())
+
+			var base_f := upper * (ld["rest_local_f"] as Basis)
+			var base_f_dir := (base_f * (ld["f_axis"] as Vector3)).normalized()
+			var fore := Basis(Quaternion(base_f_dir, (ankle - knee).normalized())) * base_f
+			out.rotation_track_insert_key(trs[1], time, (upper.inverse() * fore).get_rotation_quaternion())
+
+			var foot_yaw := strafe_dir * deg_to_rad(12.0) + side * deg_to_rad(5.0)
+			var foot_pitch := deg_to_rad(12.0) * swing
+			var foot_b := Basis(Vector3.UP, foot_yaw) * Basis(Vector3.RIGHT, foot_pitch) * (ld["foot_rest_basis"] as Basis)
+			out.rotation_track_insert_key(trs[2], time, (fore.inverse() * foot_b).get_rotation_quaternion())
+			if trs[3] >= 0:
+				out.rotation_track_insert_key(trs[3], time, ld["toe_rest_rot"])
+	return out
+
+
 func animate(state: PlayerSimState, delta: float, _height: float) -> void:
+	var dt := minf(delta, 0.05)
 	var flat := Vector3(state.velocity.x, 0.0, state.velocity.z)
 	var speed := flat.length()
 	var local := flat.rotated(Vector3.UP, -state.yaw)
-	var backwards := -local.z < -0.1 and speed > 0.6
+	var sliding := state.move_state == PlayerSimState.Move.SLIDE
 	var target := "ground"
 	if state.move_state == PlayerSimState.Move.AIR:
 		target = "air"
-	elif state.stance != PlayerSimState.Stance.STAND:
+	elif state.stance != PlayerSimState.Stance.STAND or sliding:
 		target = "crouch"
 	if target != _state_name:
 		_state_name = target
 		_tree.set("parameters/state/transition_request", target)
-	_tree.set("parameters/loco/blend_position", speed)
-	_tree.set("parameters/loco_ts/scale", -1.0 if backwards else 1.0)
-	_tree.set("parameters/crouch/blend_position", speed)
-	_tree.set("parameters/aim/blend_position", clampf(state.pitch / 1.2, -1.0, _aim_up))
+	# Smooth 2D local velocity (x = right, y = forward) drives the 2D BlendSpaces
+	# directly so strafing left/right and diagonals step cleanly in any direction.
+	var want_move := Vector2.ZERO if sliding else Vector2(local.x, -local.z)
+	_move_blend = _move_blend.lerp(want_move, minf(dt * 12.0, 1.0))
+	_tree.set("parameters/loco/blend_position", _move_blend)
+	var rate := clampf(speed / 5.2, 0.9, 1.25) if speed > 1.2 else 1.0
+	_tree.set("parameters/loco_ts/scale", rate)
+	_tree.set("parameters/crouch/blend_position", Vector2.ZERO if sliding else _move_blend)
+	_tree.set("parameters/aim/blend_position", clampf(state.pitch / 1.2, _aim_down, _aim_up))
 	_look_pitch = state.pitch
-	var twist := 0.0
-	if speed > 0.6:
-		twist = clampf(atan2(-local.x, absf(local.z) + 0.001) * (-1.0 if backwards else 1.0), -MAX_LEG_TWIST, MAX_LEG_TWIST)
-	_twist = lerp_angle(_twist, twist, minf(delta * 10.0, 1.0))
-	_model.rotation.y = PI + _twist
+	_twist = 0.0
+	_crouch_blend = lerpf(_crouch_blend, 1.0 if state.stance != PlayerSimState.Stance.STAND else 0.0, minf(dt * 12.0, 1.0))
+	_sprint_blend = lerpf(_sprint_blend, 1.0 if (state.sprinting and state.move_state == PlayerSimState.Move.GROUND) else 0.0,
+			minf(dt * 10.0, 1.0))
+	_slide_blend = lerpf(_slide_blend, 1.0 if sliding else 0.0, minf(dt * 14.0, 1.0))
+	_model.rotation.y = PI
+	# Subtle tactical lean back into a slide, keeping the boots above the floor.
+	_model.rotation.x = -deg_to_rad(14.0) * _slide_blend
+	_model.position.y = 0.02 * _slide_blend
+	# Procedural firing recoil spring and smooth weapon-hold / switch transitions.
+	_recoil_vel += (-_recoil * 210.0 - _recoil_vel * 24.0) * dt
+	_recoil = clampf(_recoil + _recoil_vel * dt, -0.12, 1.4)
+	_switch_t = maxf(_switch_t - dt, 0.0)
+	var target_hold: Array = HOLDS.get(_weapon_id, [SHOULDER_TO_HANDLE, BLADE])
+	if not _hold_ready:
+		_hold_offset = target_hold[0]
+		_hold_blade = float(target_hold[1])
+		_hold_ready = true
+	else:
+		var blend := minf(dt * 14.0, 1.0)
+		_hold_offset = _hold_offset.lerp(target_hold[0] as Vector3, blend)
+		_hold_blade = lerpf(_hold_blade, float(target_hold[1]), blend)
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta * 8.0, 0.0)
 		_apply_emission()
 	_advance(delta)
 
 
-## Keeps the head upright after the animation: the library's pistol-aim
-## clips bow the neck to sight down a pistol, which read as a head tilted
-## forward. The head keeps its rest (upright) orientation in the skeleton,
-## turned by the look pitch.
+## Keeps the head upright and facing the aim direction after the animation:
+## undoes the legs' strafe twist and pitches smoothly with the look angle.
 func _level_head() -> void:
 	if _b_head < 0 or _b_head_parent < 0 or not _tree.active:
 		return
-	# The skeleton faces +Z (the model is turned to face -Z), so its right is -X.
-	var upright := Basis(Vector3.LEFT, _look_pitch * HEAD_PITCH) * _head_rest
+	# The skeleton faces +Z (the model is turned to face -Z by PI + _twist), so
+	# right in the aim frame is LEFT turned by -_twist.
+	var upright := Basis(Vector3.UP, -_twist) * Basis(Vector3.LEFT, _look_pitch * HEAD_PITCH) * _head_rest
 	var local := _skeleton.get_bone_global_pose(_b_head_parent).basis.orthonormalized().inverse() * upright
 	_skeleton.set_bone_pose_rotation(_b_head, local.get_rotation_quaternion())
 
 
 ## Third person: the weapon where _hold_weapon put it, along the look
-## direction. Held by the hand bone's own rotation, the aim clips (made for a
-## pistol) turned it 90 degrees across the body. A child of the rig, so it
-## moves with it between pose updates.
+## direction. A child of the rig, so it moves with it between pose updates.
 func _place_weapon() -> void:
 	if _weapon_node != null and is_inside_tree():  # the skeleton updates once more while leaving
 		_weapon_node.transform = _weapon_local
 
 
-## The weapon shouldered along the aim (SHOULDER_TO_HANDLE), the right hand
-## on its handle and the left on the fore-end (only the weapon when not
-## `_ik`). Runs after the animation.
+## The weapon shouldered along the aim, the right hand on its handle and the
+## left on the fore-end. When `_ik` is off (far away), places the weapon at
+## the right hand so it never floats detached in mid-air.
 func _hold_weapon() -> void:
 	if _weapon_node == null or not _tree.active or not is_inside_tree():
 		return  # first person poses the arms itself (pose_first_person)
-	var hold: Array = HOLDS.get(_weapon_id, [SHOULDER_TO_HANDLE, BLADE])
-	if _ik:
-		# Bladed stance: the chest turns right about the skeleton's up (+Y; it
-		# faces +Z, so a right turn is negative), and back by the legs' twist
-		# towards a strafe (_twist turns the whole model): turned with the
-		# legs, a strafe to the left swung the left shoulder away from the
-		# fore-end. The turn back is spread over the chest and the two spine
-		# bones below it (_b_spine), so the waist doesn't wring.
-		for bone: int in _b_spine:
-			var angle := -_twist / _b_spine.size() - (float(hold[1]) if bone == _b_chest else 0.0)
-			var turned := Basis(Vector3.UP, angle) * _skeleton.get_bone_global_pose(bone).basis
-			_skeleton.set_bone_pose_rotation(bone, (_skeleton.get_bone_global_pose(
-					_skeleton.get_bone_parent(bone)).basis.inverse() * turned).get_rotation_quaternion())
-		# The left collarbone at rest: the run clips swing it, carrying the
-		# left shoulder back out of reach of the fore-end.
-		_skeleton.set_bone_pose_rotation(_arms[1][3], _skeleton.get_bone_rest(_arms[1][3]).basis.get_rotation_quaternion())
+	var target_hold: Array = HOLDS.get(_weapon_id, [SHOULDER_TO_HANDLE, BLADE])
+	if not _hold_ready:
+		_hold_offset = target_hold[0]
+		_hold_blade = float(target_hold[1])
+		_hold_ready = true
 	var to_rig := global_transform.affine_inverse() * _skeleton.global_transform
+	if not _ik:
+		# Far LOD: keep the weapon anchored to the right hand, pointed along aim.
+		var hand_pos := to_rig * _skeleton.get_bone_global_pose(_arms[0][2]).origin
+		var far_aim := Basis(Vector3.RIGHT, _look_pitch)
+		var far_held := far_aim.scaled_local(Vector3.ONE * _grip_scale())
+		_weapon_local = Transform3D(far_held, hand_pos - far_held * _grip_at)
+		return
+	# Orient the upper spine cleanly towards the aim direction with a moderate
+	# bladed stance and smooth look pitch, undoing the legs' strafe twist and
+	# avoiding the clips' stacked yaw/roll/hunch distortion.
+	var torso_pitch := _look_pitch * SPINE_PITCH + _recoil * RECOIL_TORSO_PITCH \
+			- deg_to_rad(8.0) * _crouch_blend - deg_to_rad(6.0) * _sprint_blend
+	var n := _b_spine.size()
+	for i in n:
+		var bone := _b_spine[i]
+		var parent := _skeleton.get_bone_parent(bone)
+		if parent < 0:
+			continue
+		var frac := float(i + 1) / float(n)
+		var w: float = SPINE_WEIGHTS[i] if i < SPINE_WEIGHTS.size() else 1.0
+		var aim_rot := Basis(Vector3.UP, -_twist * frac) \
+				* Basis(Vector3.LEFT, torso_pitch * frac) \
+				* Basis(Vector3.UP, -_hold_blade * frac)
+		var target_b := aim_rot * _spine_rests[i]
+		var cur_b := _skeleton.get_bone_global_pose(bone).basis.orthonormalized()
+		var final_b := target_b if w >= 0.999 else cur_b.slerp(target_b, w)
+		var parent_b := _skeleton.get_bone_global_pose(parent).basis.orthonormalized()
+		_skeleton.set_bone_pose_rotation(bone, (parent_b.inverse() * final_b).get_rotation_quaternion())
+	# Keep both collarbones at rest so run/shoot clips don't pull the shoulders
+	# into unnatural spikes or away from the fore-end.
+	_skeleton.set_bone_pose_rotation(_arms[0][3], _skeleton.get_bone_rest(_arms[0][3]).basis.get_rotation_quaternion())
+	_skeleton.set_bone_pose_rotation(_arms[1][3], _skeleton.get_bone_rest(_arms[1][3]).basis.get_rotation_quaternion())
 	var shoulder := to_rig * _skeleton.get_bone_global_pose(_arms[0][0]).origin
-	var aim := Basis(Vector3.RIGHT, _look_pitch)
+	var sw := sin(PI * (_switch_t / SWITCH_SECONDS)) if _switch_t > 0.0 else 0.0
+	var sprint := _sprint_blend * clampf(1.0 - absf(_recoil) * 4.0, 0.0, 1.0)
+	var aim := Basis(Vector3.RIGHT, _look_pitch + _recoil * RECOIL_PITCH)
+	if sw > 0.001 or sprint > 0.001:
+		aim = aim * Basis.from_euler(Vector3(-0.42 * sw - 0.14 * sprint, 0.32 * sw + 0.34 * sprint, 0.18 * sw))
 	var held := aim.scaled_local(Vector3.ONE * _grip_scale())
-	var handle: Vector3 = shoulder + aim * (hold[0] as Vector3)
+	var offset := _hold_offset + RECOIL_KICK * _recoil \
+			+ Vector3(-0.03, -0.10, 0.05) * sw + Vector3(-0.04, -0.05, 0.02) * sprint
+	var handle: Vector3 = shoulder + Basis(Vector3.RIGHT, _look_pitch) * offset
 	handle -= aim * Vector3.FORWARD * _pull_back(handle, held * (_support_at - _grip_at), aim * Vector3.FORWARD, _max_pull_back())
 	_weapon_local = Transform3D(held, handle - held * _grip_at)
-	if _ik:
-		_pose_arms(_weapon_local, handle, _weapon_local * _support_at)
+	_pose_arms(_weapon_local, handle, _weapon_local * _support_at)
 
 
-## Fire: the upper body plays a recoil.
+## Fire: procedural weapon & upper-body recoil kick.
 func on_fire() -> void:
-	_tree.set("parameters/shoot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	var heavy: bool = _weapon_id in [&"arc_launcher", &"rail_sniper", &"scatter_gun"]
+	var impulse := 18.0 if heavy else 11.0
+	_recoil_vel = minf(_recoil_vel + impulse, 26.0)
 
 
 func muzzle_position() -> Vector3:
@@ -571,7 +869,10 @@ func muzzle_position() -> Vector3:
 func set_weapon(id: StringName) -> void:
 	if id == _weapon_id or _skeleton == null:
 		return
+	var switching := _weapon_id != &""
 	_weapon_id = id
+	if switching:
+		_switch_t = SWITCH_SECONDS
 	hold_model(WeaponModels.instantiate(id))
 
 
@@ -588,6 +889,21 @@ func hold_model(w: Node3D) -> void:
 	_weapon_node = w
 	_grip_at = (w.get_node("Grip") as Node3D).position
 	_support_at = (w.get_node("Support") as Node3D).position
+	# Compute an immediate valid placement so the new weapon never flashes at
+	# the origin or at the previous weapon's hold for a frame.
+	if _tree != null and _tree.active and is_inside_tree():
+		var target_hold: Array = HOLDS.get(_weapon_id, [SHOULDER_TO_HANDLE, BLADE])
+		if not _hold_ready:
+			_hold_offset = target_hold[0]
+			_hold_blade = float(target_hold[1])
+			_hold_ready = true
+		var to_rig := global_transform.affine_inverse() * _skeleton.global_transform
+		var shoulder := to_rig * _skeleton.get_bone_global_pose(_arms[0][0]).origin
+		var aim := Basis(Vector3.RIGHT, _look_pitch)
+		var held := aim.scaled_local(Vector3.ONE * _grip_scale())
+		var handle: Vector3 = shoulder + aim * _hold_offset
+		handle -= aim * Vector3.FORWARD * _pull_back(handle, held * (_support_at - _grip_at), aim * Vector3.FORWARD, _max_pull_back())
+		_weapon_local = Transform3D(held, handle - held * _grip_at)
 	_place_weapon()
 
 
@@ -667,22 +983,33 @@ func _pose_arms(weapon: Transform3D, handle: Vector3, support: Vector3) -> void:
 		var local := Basis(hand_fingers.cross(hand_palm), hand_fingers, hand_palm)
 		hand_basis = Basis(fingers.cross(palm), fingers, palm) * local.inverse()
 		var centre: Vector3 = fp[2]
-		hand_pos = handle + w * FP_PALM_AT - hand_basis * (centre * _hand_scale / unit)
-		# The left hand on the fore-end: palm against its side, fingers
-		# forward and across, curled round it.
-		var s_fingers := (w * (SUPPORT_FINGERS if _tree.active else FP_SUPPORT_FINGERS)).normalized()
-		var s_palm := w * (SUPPORT_PALM if _tree.active else FP_SUPPORT_PALM)
+		var palm_at := TP_PALM_AT if _tree.active else FP_PALM_AT
+		hand_pos = handle + w * palm_at - hand_basis * (centre * _hand_scale / unit)
+		# The left hand cradling the fore-end (or wrapping the gun hand for a pistol).
+		var tp_pistol := _tree.active and HOLDS.has(_weapon_id)
+		var sf := PISTOL_SUPPORT_FINGERS if tp_pistol else (SUPPORT_FINGERS if _tree.active else FP_SUPPORT_FINGERS)
+		var sp := PISTOL_SUPPORT_PALM if tp_pistol else (SUPPORT_PALM if _tree.active else FP_SUPPORT_PALM)
+		var s_fingers := (w * sf).normalized()
+		var s_palm := w * sp
 		s_palm = (s_palm - s_fingers * s_palm.dot(s_fingers)).normalized()
 		var s_local: Basis = fp[3] if fp.size() > 3 else local
 		support_basis = Basis(s_fingers.cross(s_palm), s_fingers, s_palm) * s_local.inverse()
-	support = to_skel.affine_inverse() * _within_reach(1, to_skel * support, to_skel * handle)
-	# Elbows down, out and slightly back in first person; third person turns
-	# them as TP_RIGHT_ELBOW and TP_LEFT_ELBOW (skeleton space: the body faces
-	# +Z, its right is -X).
+		var support_target := support + w * (TP_SUPPORT_AT if _tree.active else FP_SUPPORT_AT)
+		if tp_pistol:
+			# Wrap around the left/front of the right hand on the pistol grip.
+			support_target = handle + w * Vector3(-0.015, -0.015, -0.028)
+		# Offset the left wrist back by the left palm centre so the palm itself
+		# sits on the fore-end rather than the wrist bone pushing the hand past it.
+		var l_centre: Vector3 = fp[4] if fp.size() > 4 else Vector3.ZERO
+		support = support_target - support_basis * (l_centre * _hand_scale / unit)
+	var support_wrist := to_skel.affine_inverse() * _within_reach(1, to_skel * support, to_skel * hand_pos)
+	# Elbows down, out and slightly back in first person; third person keeps
+	# them aligned with the aim direction even while the legs twist to strafe.
+	var aim_turn := Basis(Vector3.UP, -_twist) if _tree.active else Basis.IDENTITY
 	_reach(0, to_skel * hand_pos, (to_skel.basis * hand_basis).orthonormalized(),
-			TP_RIGHT_ELBOW if _tree.active else Vector3(-0.5, -1.0, -0.6))
-	_reach(1, to_skel * support, (to_skel.basis * support_basis).orthonormalized(),
-			TP_LEFT_ELBOW if _tree.active else Vector3(0.3, -1.0, -0.8))
+			aim_turn * TP_RIGHT_ELBOW if _tree.active else Vector3(-0.5, -1.0, -0.6))
+	_reach(1, to_skel * support_wrist, (to_skel.basis * support_basis).orthonormalized(),
+			aim_turn * TP_LEFT_ELBOW if _tree.active else Vector3(0.3, -1.0, -0.8))
 
 
 ## FP_HAND_SCALE, for this rig's hands.
@@ -760,14 +1087,19 @@ func _reach(arm: int, target: Vector3, hand_basis: Basis, pole: Vector3) -> void
 	var bend := (pole - dir * pole.dot(dir)).normalized()
 	var elbow := shoulder + dir * a + bend * sqrt(maxf(l1 * l1 - a * a, 0.0))
 	var wrist := shoulder + dir * d
-	# Upper arm: turn its rest direction onto the elbow.
-	var swing_u := Quaternion((rest_f.origin - rest_u.origin).normalized(), (elbow - shoulder).normalized())
-	var upper := Basis(swing_u) * rest_u.basis.orthonormalized()
-	sk.set_bone_pose_rotation(u, (parent.basis.orthonormalized().inverse() * upper).get_rotation_quaternion())
+	# Upper arm: swing from its clavicle-carried rest direction onto the elbow,
+	# avoiding axial corkscrew twist at the shoulder when aiming up/down or bladed.
+	var parent_b := parent.basis.orthonormalized()
+	var base_u := parent_b * (rests[6] as Basis)
+	var base_u_dir := (base_u * (rests[7] as Vector3)).normalized()
+	var swing_u := Quaternion(base_u_dir, (elbow - shoulder).normalized())
+	var upper := Basis(swing_u) * base_u
+	sk.set_bone_pose_rotation(u, (parent_b.inverse() * upper).get_rotation_quaternion())
 	# Forearm: from where the upper arm carried it onto the wrist.
-	var fore_dir := Basis(swing_u) * (rest_h.origin - rest_f.origin).normalized()
+	var base_f := upper * (rests[8] as Basis)
+	var fore_dir := (base_f * (rests[9] as Vector3)).normalized()
 	var swing_f := Quaternion(fore_dir, (wrist - elbow).normalized())
-	var fore := Basis(swing_f) * Basis(swing_u) * rest_f.basis.orthonormalized()
+	var fore := Basis(swing_f) * base_f
 	sk.set_bone_pose_rotation(f, (upper.inverse() * fore).get_rotation_quaternion())
 	if hand_basis != Basis():
 		# The forearm takes the hand's roll about its own axis (as the radius
