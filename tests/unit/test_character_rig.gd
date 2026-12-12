@@ -123,3 +123,98 @@ func test_head_stays_level_while_aiming() -> void:
 		await wait_process_frames(2)
 		var barrel: Vector3 = -(rig._weapon_node as Node3D).global_basis.z.normalized()
 		assert_lt(rad_to_deg(barrel.angle_to(-rig.global_basis.z)), 3.0, "%s: weapon points forward" % style)
+
+
+## Strafing uses dedicated lateral gait clips (Strafe_Left / Strafe_Right) so
+## the feet actually step sideways while the head stays pointed along the aim.
+func test_head_faces_aim_while_strafing() -> void:
+	var rig := CharacterRig.create("sentinel") as ArmoredRig
+	add_child_autofree(rig)
+	rig.setup(Color.WHITE)
+	rig.set_weapon(&"pulse_rifle")
+	var sk := rig._skeleton
+	var head := sk.find_bone("Head")
+	var l_foot := sk.find_bone("LeftFoot")
+	var rest_fwd_rig := (Basis(Vector3.UP, PI) * sk.get_bone_global_rest(head).basis.orthonormalized()).z
+	var head_fwd := [Vector3.ZERO]
+	var foot_x := [0.0]
+	sk.skeleton_updated.connect(func() -> void:
+		var to_rig := rig.global_transform.affine_inverse() * sk.global_transform
+		head_fwd[0] = (to_rig.basis * sk.get_bone_global_pose(head).basis).orthonormalized().z
+		foot_x[0] = (to_rig * sk.get_bone_global_pose(l_foot).origin).x)
+	for vx: float in [-5.5, 5.5]:
+		var s := _state(PlayerSimState.Move.GROUND, Vector3(vx, 0.0, 0.0))
+		var min_x := 1e9
+		var max_x := -1e9
+		for i in 45:
+			rig.animate(s, 1.0 / 60.0, 1.8)
+			await wait_process_frames(1)
+			if i >= 15:
+				min_x = minf(min_x, float(foot_x[0]))
+				max_x = maxf(max_x, float(foot_x[0]))
+		assert_gt(max_x - min_x, 0.15, "foot strides laterally while strafing vx=%.1f" % vx)
+		assert_lt(rad_to_deg((head_fwd[0] as Vector3).angle_to(rest_fwd_rig)), 5.0,
+				"head stays facing aim while strafing vx=%.1f" % vx)
+
+
+## Firing kicks the held weapon back and pitches its muzzle up, then settles.
+func test_fire_kicks_weapon_back_and_up() -> void:
+	var rig := CharacterRig.create("sentinel") as ArmoredRig
+	add_child_autofree(rig)
+	rig.setup(Color.WHITE)
+	rig.set_weapon(&"pulse_rifle")
+	var s := _state(PlayerSimState.Move.GROUND, Vector3.ZERO)
+	for i in 15:
+		rig.animate(s, 1.0 / 60.0, 1.8)
+		await wait_process_frames(1)
+	var rest_z := rig._weapon_node.position.z
+	var rest_muzzle_y := -(rig._weapon_node.basis.z.normalized()).y
+	rig.on_fire()
+	for i in 3:
+		rig.animate(s, 1.0 / 60.0, 1.8)
+		await wait_process_frames(1)
+	assert_gt(rig._weapon_node.position.z, rest_z + 0.005, "weapon kicks backward on fire")
+	assert_gt(-(rig._weapon_node.basis.z.normalized()).y, rest_muzzle_y + 0.02, "muzzle pitches up on fire")
+	for i in 40:
+		rig.animate(s, 1.0 / 60.0, 1.8)
+		await wait_process_frames(1)
+	assert_almost_eq(rig._weapon_node.position.z, rest_z, 0.005, "weapon settles after firing")
+
+
+## Switching weapons positions the new model immediately (never at the feet)
+## and plays a dip-and-raise transition.
+func test_weapon_switch_positions_and_transitions() -> void:
+	var rig := CharacterRig.create("sentinel") as ArmoredRig
+	add_child_autofree(rig)
+	rig.setup(Color.WHITE)
+	rig.set_weapon(&"pulse_rifle")
+	var s := _state(PlayerSimState.Move.GROUND, Vector3.ZERO)
+	for i in 10:
+		rig.animate(s, 1.0 / 60.0, 1.8)
+		await wait_process_frames(1)
+	rig.set_weapon(&"mag_pistol")
+	assert_gt(rig._weapon_node.position.y, 0.8, "new weapon placed near hands immediately on switch")
+	assert_gt(rig._switch_t, 0.0, "switch transition started")
+
+
+## Past IK_RANGE (far LOD), the weapon remains anchored to the right hand
+## instead of floating detached in mid-air, and the head stays level.
+func test_far_detail_keeps_weapon_in_hand() -> void:
+	var rig := CharacterRig.create("sentinel") as ArmoredRig
+	add_child_autofree(rig)
+	rig.setup(Color.WHITE)
+	rig.set_weapon(&"pulse_rifle")
+	rig.set_detail(false, 2, 0)
+	var s := _state(PlayerSimState.Move.GROUND, Vector3(-5.0, 0.0, 0.0))
+	for i in 12:
+		rig.animate(s, 1.0 / 60.0, 1.8)
+		await wait_process_frames(1)
+	var sk := rig._skeleton
+	var hand_world := sk.global_transform * sk.get_bone_global_pose(rig._arms[0][2]).origin
+	var grip_world := (rig._weapon_node.get_node("Grip") as Node3D).global_position
+	assert_lt(hand_world.distance_to(grip_world), 0.12, "far LOD keeps weapon grip at the right hand")
+	var head := sk.find_bone("Head")
+	var to_rig := rig.global_transform.affine_inverse() * sk.global_transform
+	var head_up_rig := (to_rig.basis * sk.get_bone_global_pose(head).basis).orthonormalized().y
+	var rest_up_rig := (Basis(Vector3.UP, PI) * sk.get_bone_global_rest(head).basis.orthonormalized()).y
+	assert_lt(rad_to_deg(head_up_rig.angle_to(rest_up_rig)), 3.0, "far LOD keeps head upright and facing aim")

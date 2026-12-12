@@ -49,9 +49,12 @@ func test_both_hands_hold_the_weapon() -> void:
 			var sk := rig._skeleton
 			var wrists := {}
 			var chains := rig._arm_chains()
+			var fp := rig._fp_hand()
+			var l_palm_local: Vector3 = fp[4] if fp.size() > 4 else Vector3.ZERO
 			sk.skeleton_updated.connect(func() -> void:
 				for k in 2:
 					wrists[k] = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(chains[k][2])).origin
+				wrists["left_palm"] = sk.global_transform * (sk.get_bone_global_pose(sk.find_bone(chains[1][2])) * l_palm_local)
 				wrists["elbow"] = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(chains[0][1])).origin
 				wrists["chest"] = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(rig._chest_bone())).origin)
 			for i in 4:
@@ -71,14 +74,13 @@ func test_both_hands_hold_the_weapon() -> void:
 			# Less for the pistol, held out in front with both hands.
 			assert_gt(((wrists["elbow"] as Vector3) - chest).dot(right), 0.12 if ArmoredRig.HOLDS.has(id) else 0.14,
 					"%s %s: right elbow out to the side" % [style, id])
-			# At the support, or (out of reach) further back along the weapon but
-			# still on the fore-end, well ahead of the handle.
-			var on_gun := Geometry3D.get_closest_point_to_segment(wrists[1], grip, support)
-			var slack := 0.12 if ArmoredRig.HOLDS.has(id) else 0.02
-			assert_lt((wrists[1] as Vector3).distance_to(on_gun), slack, "%s %s: left hand on the weapon" % [style, id])
-			var left := wrists[1] as Vector3
-			assert_true(left.distance_to(support) < 0.1 or left.distance_to(grip) > 0.18,
-					"%s %s: left hand near the support" % [style, id])
+			# Left palm cradling the fore-end (or wrapping the gun hand on the pistol).
+			var left_palm: Vector3 = wrists["left_palm"]
+			var on_gun := Geometry3D.get_closest_point_to_segment(left_palm, grip, support)
+			var slack := 0.12 if ArmoredRig.HOLDS.has(id) else 0.03
+			assert_lt(left_palm.distance_to(on_gun), slack, "%s %s: left palm on the weapon" % [style, id])
+			assert_true(left_palm.distance_to(support) < 0.1 or left_palm.distance_to(grip) > 0.18,
+					"%s %s: left palm near the support" % [style, id])
 
 
 ## First person (FirstPersonView): both hands reach the weapon on every

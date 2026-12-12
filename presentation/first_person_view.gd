@@ -282,22 +282,33 @@ func update_view(feet: Vector3, eye_height: float, yaw: float, pitch: float, s: 
 	_recoil += _recoil_vel * delta
 	_recoil_roll = move_toward(_recoil_roll, 0.0, delta * 0.4)
 
-	# Poses: sprint, crouch/slide, reload/switch.
+	# Poses: sprint, crouch/slide, reload.
 	var reloading := weapon != null and s.reload[s.weapon_slot] > 0
 	var pose_target := Vector3(1.0 if s.sprinting and grounded else 0.0,
 			1.0 if s.stance != PlayerSimState.Stance.STAND else 0.0,
-			1.0 if s.switch_ticks > 0 else (0.6 if reloading else 0.0))
+			0.7 if reloading else 0.0)
 	_pose = _pose.lerp(pose_target, minf(1.0, delta * 10.0))
 
+	# Two-phase weapon switch: lower the previous weapon first, swap at the
+	# bottom of the dip, then raise the new weapon smoothly into place.
+	var switch_dip := 0.0
 	if weapon != null:
-		_show_weapon(weapon.id)
+		if s.switch_ticks > 0 and _current_id != &"":
+			var raise := float(maxi(weapon.raise_ticks, 1))
+			var u := clampf(float(s.switch_ticks) / raise, 0.0, 1.0)
+			switch_dip = sin(PI * (1.0 - u))
+			if u <= 0.55:
+				_show_weapon(weapon.id)
+		else:
+			_show_weapon(weapon.id)
+	var dip_pose := maxf(_pose.z, switch_dip)
 	var hip := WeaponModels.hip_offset(_current_id) * VIEW_DEPTH
 	var pos := hip
 	pos += Vector3(-_sway.x * 0.03, _sway.y * 0.03, 0.0)
 	pos += Vector3(bob.x, bob.y, 0.0)
-	pos += Vector3(-0.04, -0.05, 0.03) * _pose.x
+	pos += Vector3(-0.04, -0.06, 0.02) * _pose.x
 	pos += Vector3(-0.02, 0.01, 0.0) * _pose.y
-	pos += Vector3(0.0, -0.16, 0.05) * _pose.z
+	pos += Vector3(0.0, -0.11, 0.04) * dip_pose
 	pos += Vector3(0.0, -_land_dip * 0.4, 0.0)
 	pos.z += _recoil * 0.05
 	# Scoped: the weapon comes up to the centre, steadier.
@@ -315,9 +326,9 @@ func update_view(feet: Vector3, eye_height: float, yaw: float, pitch: float, s: 
 	pos += Vector3(-0.11, 0.05, -0.22) * bash + Vector3(0.04, -0.22, 0.06) * dip
 	_viewmodel.position = pos
 	_viewmodel.rotation = Vector3(
-		_recoil * 0.12 - _pose.x * 0.35 - _pose.z * 0.5 + _sway.y * 0.15 - dip * 0.6 - bash * 0.22,
-		_sway.x * 0.2 + _pose.x * 0.6 + bash * 0.7,
-		_recoil_roll + _pose.y * 0.25 + _pose.z * 0.4 - _sway.x * 0.1 - bash * 0.35)
+		_recoil * 0.12 - _pose.x * 0.24 - dip_pose * 0.34 + _sway.y * 0.15 - dip * 0.6 - bash * 0.22,
+		_sway.x * 0.2 + _pose.x * 0.45 + bash * 0.7,
+		_recoil_roll + _pose.y * 0.25 + dip_pose * 0.32 + _pose.x * 0.10 - _sway.x * 0.1 - bash * 0.35)
 	# Melee punch: the view jolts down and in a touch, the FOV pinches.
 	var p := _punch * _punch * shake
 	camera.rotation.x -= 0.035 * p
