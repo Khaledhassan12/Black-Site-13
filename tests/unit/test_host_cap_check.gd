@@ -95,3 +95,14 @@ func test_a_run_measures_and_leaves_the_stage_as_it_found_it() -> void:
 	assert_eq(int(result.frames), HostCapCheck.SAMPLE_FRAMES)
 	await get_tree().process_frame
 	assert_eq(stage.get_child_count(), 1, "the probe characters are gone; only the camera is left")
+
+
+func test_the_settings_screen_builds_on_a_first_run() -> void:
+	# The check's row is an action, not a setting: building the screen must not
+	# read a config key that does not exist (a first run has no settings file
+	# at all, and that error used to print on every menu open).
+	var menu := SettingsMenu.new()
+	add_child_autofree(menu)
+	assert_false(menu.visible)
+	assert_true(SettingsMenu.SCHEMA.SETTINGS_TAB_GAME.any(func(r: Array) -> bool: return r[1] == "host_cap_check"),
+			"the check has its row under the player count")
