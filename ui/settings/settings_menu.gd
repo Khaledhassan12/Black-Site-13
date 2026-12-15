@@ -39,6 +39,7 @@ const SCHEMA := {
 		["video", "renderer", "SETTING_RENDERER", "choice", Settings.RENDERERS],
 	],
 	"SETTINGS_TAB_GAME": [
+		["profile", "host_cap", "SETTING_HOST_CAP", "choice", "host_cap_choices"],
 		["profile", "browser_players", "SETTING_BROWSER_PLAYERS", "check"],
 		["hud", "show_stats", "SETTING_SHOW_STATS", "check"],
 		["updates", "check", "SETTING_UPDATES_CHECK", "check"],
