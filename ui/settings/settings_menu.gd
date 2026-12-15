@@ -242,7 +242,6 @@ func _build_tab(tab_name: String, rows: Array) -> Control:
 func _control_for(row: Array) -> Control:
 	var section: String = row[0]
 	var key: String = row[1]
-	var value: Variant = Settings.get_value(section, key)
 	match row[3]:
 		"action":
 			var button := UiStyle.menu_button("SETTINGS_EDIT")
@@ -259,10 +258,11 @@ func _control_for(row: Array) -> Control:
 			return button
 		"check":
 			var check := CheckButton.new()
-			check.button_pressed = bool(value)
+			check.button_pressed = bool(Settings.get_value(section, key))
 			check.toggled.connect(func(on: bool) -> void: Settings.set_value(section, key, on))
 			return check
 		"choice":
+			var value: Variant = Settings.get_value(section, key)
 			var opt := OptionButton.new()
 			opt.custom_minimum_size.x = 260
 			var choices: Array = row[4] if row[4] is Array else Settings.call(row[4])
@@ -279,6 +279,7 @@ func _control_for(row: Array) -> Control:
 				_resolution_button = opt
 			return opt
 		_:
+			var value: Variant = Settings.get_value(section, key)
 			var box := HBoxContainer.new()
 			box.add_theme_constant_override("separation", 12)
 			var slider := HSlider.new()
