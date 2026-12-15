@@ -17,12 +17,17 @@ run/flush_stdout_on_print=true
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
+config/boot_splash/bg_color=Color(0.027451, 0.043137, 0.070588, 1)
+config/boot_splash/image="res://art/icon/main_192.png"
+config/boot_splash/minimum_display_time=800
+config/boot_splash/use_filter=true
 config/project_settings_override="user://renderer.cfg"
 
 [autoload]
 
 LogService="*res://core/log_service.gd"
 Platform="*res://core/platform.gd"
+Splash="*res://core/splash.gd"
 Events="*res://core/events.gd"
 BuildInfo="*res://core/build_info.gd"
 Settings="*res://core/settings.gd"
