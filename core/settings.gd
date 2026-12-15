@@ -17,6 +17,7 @@ const DEFAULTS := {
 		"friendly_fire": false,  ## TDM and CTF, single player and hosting (PLAN §2.3)
 		"bot_difficulty": "normal",  ## BotBrain.DIFFICULTY_IDS
 		"bots": 3,  ## bots next to you (single player, hosting), up to MatchConfig.max_bots()
+		"host_cap": 8,  ## people in a room this device hosts, the host counted (MatchConfig.host_capacity)
 		"browser_players": false,  ## LAN hosts also take browsers over WebSocket (PLAN §3.20)
 		"team_names": ["", ""],  ## the host's team names ("" = the default), GameMode
 		"team_colors": [0, 1],  ## the host's team colours, GameMode.TEAM_PALETTE indices
@@ -252,6 +253,11 @@ func resolution_options() -> Array:
 	if not out.has(current):
 		out.append(current)
 	return out
+
+
+## The host-capacity setting's choices: people in the room, the host counted.
+static func host_cap_choices() -> Array:
+	return [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 48, Protocol.MAX_PEERS]
 
 
 func get_value(section: String, key: String) -> Variant:
