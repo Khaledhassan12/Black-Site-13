@@ -34,6 +34,35 @@ func test_lobby_and_start_round_trip() -> void:
 	assert_eq(Protocol.decode_lobby(PackedByteArray([Protocol.Msg.LOBBY, 3])), {}, "truncated lobby rejected")
 
 
+func test_room_capacity_is_a_setting() -> void:
+	var saved: Variant = Settings.get_value("profile", "host_cap")
+	assert_eq(MatchConfig.host_capacity(), 8, "8 people in a room, the host counted")
+	var cfg := MatchConfig.make(MatchConfig.Mode.HOST, "Hosty")
+	assert_eq(cfg.max_combatants(), 8)
+	assert_eq(cfg.max_bots(), 7, "the host takes one of the 8")
+	Settings.set_value("profile", "host_cap", 32)
+	assert_eq(MatchConfig.host_capacity(), 32, "the player raises it")
+	Settings.set_value("profile", "host_cap", 999)
+	assert_eq(MatchConfig.host_capacity(), Protocol.MAX_PEERS, "clamped to the wire's bound")
+	Settings.set_value("profile", "host_cap", 1)
+	assert_eq(MatchConfig.host_capacity(), MatchConfig.HOST_CAP_MIN, "clamped at a duel")
+	Settings.set_value("profile", "host_cap", "junk")
+	assert_eq(MatchConfig.host_capacity(), MatchConfig.DEFAULT_HOST_CAP, "a broken value falls back to the default")
+	Settings.set_value("profile", "host_cap", saved)
+
+
+func test_a_full_room_fits_the_lobby_message() -> void:
+	var members := []
+	for i in Protocol.MAX_PEERS:
+		members.append({"id": i + 1, "name": "P%d" % i, "host": i == 0, "team": i % 2, "ping": 0})
+	var full := Protocol.decode_lobby(Protocol.encode_lobby("station", GameMode.FFA, 10, Protocol.MAX_PEERS, members))
+	assert_eq(full.members.size(), Protocol.MAX_PEERS, "a full room fits the wire")
+	assert_eq(full.max, Protocol.MAX_PEERS)
+	members.append({"id": 999, "name": "Extra", "host": false, "team": 0, "ping": 0})
+	assert_eq(Protocol.decode_lobby(Protocol.encode_lobby("station", GameMode.FFA, 10, Protocol.MAX_PEERS, members)), {},
+			"more than the wire's bound is malformed")
+
+
 func test_players_see_members_and_host_settings() -> void:
 	var a := _join("Alpha")
 	var b := _join("Bravo")
