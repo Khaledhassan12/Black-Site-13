@@ -256,7 +256,7 @@ SETTING_HOST_CAP_CHECK,What this phone can carry
 HOST_CAP_CHECK_RUN,Check this phone
 HOST_CAP_CHECK_BUSY,Checking this phone…
 HOST_CAP_CHECK_STANDS,Room for %d players. Your choice stands.
-HOST_CAP_CHECK_LOWERED,Room for %d players, so this is set to %d.
+HOST_CAP_CHECK_LOWERED,"Room for %d players, so this is set to %d."
 HOST_CAP_CHECK_SAVED,Room for %d players. Check again.
 HOST_CAP_CHECK_UNAVAILABLE,Can't check this phone here. Your choice stands.
 SETTING_BROWSER_PLAYERS,"Allow browser players when hosting on LAN (WebSocket, port 47711)"
