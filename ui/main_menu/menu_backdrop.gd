@@ -15,6 +15,10 @@ extends Node3D
 ## swap has nothing to jump between: the still is rendered from this camera at
 ## t = 0, and the camera starts at t = 0.
 
+## Group the boot splash finds the backdrop in, to wait for the world.
+const GROUP := "menu_backdrop"
+signal backdrop_ready
+
 const RUNNERS := 4
 const COLORS := [Color(0.31, 0.89, 1.0), Color(1.0, 0.6, 0.24), Color(0.36, 0.95, 0.63), Color(0.85, 0.5, 1.0)]
 ## The still the menu opens on.
@@ -42,6 +46,7 @@ var _clear_color := Color.BLACK
 func _ready() -> void:
 	# HostCapCheck measures on this stage (Settings > Game > player count).
 	add_to_group(HostCapCheck.STAGE_GROUP)
+	add_to_group(GROUP)
 	_camera.fov = CAMERA_FOV
 	_camera.current = true
 	add_child(_camera)
@@ -124,6 +129,7 @@ func _show_backdrop(scene: PackedScene) -> void:
 	RenderingServer.set_default_clear_color(_clear_color)
 	_process(0.0)
 	_fade_still()
+	backdrop_ready.emit()
 
 
 func _apply_look() -> void:
@@ -151,6 +157,17 @@ func _fade_still() -> void:
 
 
 # ---- the view, shared with tools/backdrop_capture -------------------------
+
+
+## Whether the map is in the tree yet, for the boot splash's Loading world.
+func is_backdrop_ready() -> bool:
+	return _station != null
+
+
+## The map scene this backdrop loads, so the splash can read the loader's own
+## fraction for it while it waits.
+static func station_path() -> String:
+	return Maps.LIST[Maps.DEFAULT].presentation
 
 
 ## The menu camera at `t` seconds: a slow half-height orbit around the ion
