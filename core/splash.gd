@@ -24,6 +24,10 @@ const QUIET_FRAMES := 21
 ## Hard cap, so a project that keeps compiling specializations in the
 ## background cannot hold the menu hostage.
 const SHADER_PHASE_MAX_S := 6.0
+## Hard cap on the world stage. The menu keeps its own scene if the map fails
+## to load, so a failed load must never leave this screen up: the splash closes
+## on the cap and the menu is simply there without its backdrop.
+const WORLD_PHASE_MAX_S := 12.0
 const FADE_S := 0.25
 
 var _root: Control
@@ -62,7 +66,7 @@ func boot(scene_path: String) -> void:
 		return
 	visible = true
 	_root.modulate.a = 1.0
-	_status.text = "Loading"
+	_status.text = "Preparing"
 	_bar.visible = true
 	_sweep.visible = false
 	_bar.value = 0.0
@@ -83,6 +87,9 @@ func boot(scene_path: String) -> void:
 	get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(scene_path) as PackedScene)
 	await get_tree().process_frame
 	await _wait_for_pipelines()
+	await _wait_for_world()
+	_status.text = "Ready"
+	await get_tree().create_timer(0.2).timeout
 	await _close()
 
 
@@ -116,6 +123,32 @@ func _wait_for_pipelines() -> void:
 			quiet += 1
 		if Time.get_ticks_msec() - started > int(SHADER_PHASE_MAX_S * 1000.0):
 			break
+
+
+## Loading world: the menu builds its 3D backdrop on a worker thread of its
+## own and tells us when the map is in the tree (MenuBackdrop.backdrop_ready),
+## so this stage ends on that, with the loader's own fraction on the bar.
+func _wait_for_world() -> void:
+	var backdrop := get_tree().get_first_node_in_group(MenuBackdrop.GROUP)
+	if backdrop == null:
+		return
+	if backdrop.is_backdrop_ready():
+		return
+	_bar.visible = true
+	_sweep.visible = false
+	_bar.value = 0.0
+	_status.text = "Loading world"
+	var progress: Array = []
+	var started := Time.get_ticks_msec()
+	while not backdrop.is_backdrop_ready():
+		if Time.get_ticks_msec() - started > int(WORLD_PHASE_MAX_S * 1000.0):
+			Log.w("boot", "world stage capped, menu is up without the backdrop")
+			return
+		if ResourceLoader.load_threaded_get_status(MenuBackdrop.station_path(), progress) \
+				== ResourceLoader.THREAD_LOAD_IN_PROGRESS and progress.size() > 0:
+			_bar.value = float(progress[0]) * 100.0
+		await get_tree().process_frame
+	_bar.value = 100.0
 
 
 ## Pipelines compiled so far, without the background specializations, which
