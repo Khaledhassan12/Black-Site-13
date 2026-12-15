@@ -17,7 +17,7 @@
 | Platforms | Android, Linux, Windows; cross-play in the same LAN match. A **web browser client** is a post-v1.0 target; the architecture is designed to keep it feasible, subject to a transport prototype (§3.20). **v1.0 does not depend on browser support** |
 | Single-player | Bot matches on the multiplayer maps/modes |
 | Modes | FFA (internal MVP) → TDM (v1.0) → CTF, Co-op Waves (post-v1.0) |
-| Hosting | **Listen host**: PC up to 16 combatants on LAN and 8 online (raised from 8 after the 16-combatant host test, `docs/perf/host-caps.md`), phone up to 4 *(raised only after the phone-host test passes)*. **Dedicated server**: the desktop game run headless with `--server` (no separate download since 0.9.2), up to 16 combatants. "Combatants" counts humans + bots |
+| Hosting | **Listen host**: the room's capacity is a setting, **8 combatants by default with the host counted**, the player raising it up to 64 (`profile/host_cap`, `docs/decisions/0006-host-capacity-setting.md`); the per-device measurements are `docs/perf/host-caps.md` (PC, 16 on LAN) and `docs/perf/m4.md` (phone, 4). **Dedicated server**: the desktop game run headless with `--server` (no separate download since 0.9.2), up to 16 combatants by default and 64 with `--max-combatants`. "Combatants" counts humans + bots |
 | Simulation | Authoritative **forward-simulated server** (the server never rolls back the world) + client prediction for the local player (§3.3). Changing this needs a formal architecture revision |
 | Movement | Sprint, slide, double-jump, mantle (wall-run was dropped in revision 5). No portals/abilities. **Players block each other** (added after 0.9.1, §3.2: the server pushes overlapping players apart; clients predict it against the players they see) |
 | Health | Shield + health, both regenerate (§2.2) |
@@ -305,8 +305,9 @@ LOBBY ──start──▶ LOADING ──all acked / 30 s timeout──▶ COUNT
 ### 3.5 Hosting
 #### 3.5.1 Listen host
 - "Host Game" from the menu. Single-player bot matches are a listen host with networking disabled
-- **PC host**: up to **16 combatants on LAN** (`docs/perf/host-caps.md`: 21 minutes at 60 fps on the Iris Xe laptop on Medium, tick p99 ≤ 5.6 ms), **8 online** until 16 is measured through the EOS relays
-- **Phone host**: up to **4 combatants by default** *(provisional)*. It is raised to 8 only after the Mi 11X passes a 20-minute host test meeting the §3.10 targets
+- **Capacity**: the room admits **`profile/host_cap` combatants, 8 by default, the host counted**, and the player raises it in Settings up to `Protocol.MAX_PEERS` (64). The per-device numbers below are what each platform was measured to carry: they are the guidance for picking the number, not a limit in code
+- **PC host**: **16 combatants on LAN** (`docs/perf/host-caps.md`: 21 minutes at 60 fps on the Iris Xe laptop on Medium, tick p99 ≤ 5.6 ms), **8 online** until 16 is measured through the EOS relays
+- **Phone host**: **4 combatants on the Mi 11X** *(provisional: the 8-combatant host test in `docs/perf/m4.md` failed, so 8 is the shipped default and a struggling phone drops back to 4)*
 - **Lifecycle** (Android, and later browser tabs). The OS can suspend or kill the app without notice, so these are **best-effort** behaviors, not guarantees:
   - **User-initiated exit** (Leave/Quit button, back gesture in a match): a confirmation dialog warns "Leaving ends the match" (host) or "You'll leave the match" (client)
   - **Backgrounding, calls or screen lock**: on the pause notification, the host makes a best-effort attempt to tell clients it paused and checkpoints its own results. If the app resumes before clients time out, the match continues
@@ -322,7 +323,7 @@ LOBBY ──start──▶ LOADING ──all acked / 30 s timeout──▶ COUNT
 - **Detection**: server mode starts when the build has the `dedicated_server` feature tag, or when the user argument `--server` is passed after `--`. `--headless` alone does not select server logic
 - **Launch**: `ionfall_server --headless -- --server --config server.cfg [--port N --name X --max-combatants N --map M --mode M]`
 - **Export** *(superseded after 0.9.1: no server presets, the game build runs `--server`)*: Godot *dedicated server* export presets for Linux x86_64 and Windows (Linux arm64 is a stretch goal). Visual resources use **Strip Visuals** placeholders. Audio and presentation are kept out of the server by the gameplay/presentation scene split (§3.1) rather than relying on automatic stripping. The **exported** server is tested with every map, weapon and mode, not just the editor in headless mode
-- **`server.cfg`**: name, port, max combatants (2–16), password, map/mode rotation, score/time limits, bot fill (count + difficulty), team balance, idle kick. The tick rate is **fixed at 60** (not configurable in v1.0)
+- **`server.cfg`**: name, port, max combatants (2–64, `--max-combatants`), password, map/mode rotation, score/time limits, bot fill (count + difficulty), team balance, idle kick. The tick rate is **fixed at 60** (not configurable in v1.0)
 - **Two run modes**:
   - `--standalone`: loops through the rotation by itself; idles at near-0% CPU with no humans connected (bots paused)
   - `--managed`: runs **one match**, then exits; controlled by the Manager (§3.5.3)
