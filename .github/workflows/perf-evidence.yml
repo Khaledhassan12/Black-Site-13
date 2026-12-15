@@ -15,13 +15,16 @@ on:
         description: Commit to render as "before"
         default: f23848e
         required: true
+      quality:
+        description: Quality preset and overrides for both runs
+        default: medium,msaa=1,probe=false
+        required: true
 
 permissions:
   contents: write
 
 env:
   GODOT_RELEASE: "4.7.2-stable"
-  QUALITY: "medium,msaa=1,probe=false"
 
 jobs:
   render:
@@ -71,7 +74,7 @@ jobs:
               export GALLIVM_PERF=nopt
               godot --path "'"$TREE"'" --resolution 640x360 --audio-driver Dummy -- \
                 --play --autopilot --perf-log --no-warmup --map station --mode ffa --bots 3 \
-                --quality '"$QUALITY"' > /tmp/'"$side"'.stdout 2>&1 &
+                --quality '"${{ inputs.quality }}"' > /tmp/'"$side"'.stdout 2>&1 &
               sleep 100
               scrot -o /tmp/shots/'"$side"'_a.png
               sleep 100
@@ -91,7 +94,7 @@ jobs:
           {
             echo "# Perf evidence, $(date -u)"
             echo
-            echo "base \`${{ inputs.base }}\` -> head \`$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)\`, quality \`$QUALITY\`"
+            echo "base \`${{ inputs.base }}\` -> head \`$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)\`, quality \`${{ inputs.quality }}\`"
             echo
             for side in before after; do
               echo "## $side"
