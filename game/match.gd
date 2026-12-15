@@ -77,6 +77,9 @@ var _arms_ready: bool = false  ## first-person arms built (see _ensure_arms)
 var _arms_color := Color.WHITE
 var _life_dealt: float = 0.0
 var _life_taken: float = 0.0
+## _time of the last hit we dealt or took: the governor's "in a fight"
+## (AdaptiveQuality.in_combat).
+var _last_damage_at: float = -1000.0
 var _remote_cache: Dictionary = {}  ## client: latest remote render states
 ## Our own tally of the current match, for partial results if the match
 ## never sends RESULTS (we quit or the host vanished, PLAN §3.13).
@@ -133,6 +136,9 @@ func _ready() -> void:
 				map_tier[0] = MeshyRig.current_tier()
 				MapDetail.apply(presentation, config.map, map_tier[0])
 			_rebuild_visuals_for_tier())
+	# Adaptive quality holds its step-downs while we are trading fire.
+	_adaptive.in_combat = func() -> bool:
+		return _time - _last_damage_at < AdaptiveQuality.FIGHT_QUIET_SECONDS
 	add_child(input)
 	add_child(view)
 	add_child(effects)
@@ -1230,6 +1236,8 @@ func _handle_event(e: Dictionary) -> void:
 			effects.explosion(e.position, 4.0)
 			audio.play_at("explosion", e.position, "World", 3)
 		"hit":
+			if e.attacker == me or e.target == me:
+				_last_damage_at = _time
 			if _visuals.has(e.target) and e.target != me:
 				(_visuals[e.target] as PlayerVisual).flash_hit(e.shield_broken, _position_of(e.attacker))
 			if e.attacker == me and e.target != me:
