@@ -4,7 +4,7 @@ extends Node
 ## Arguments (after `--`): `--port N` (default 47710), `--map ID` (maps/maps.gd), `--bots N` fills the match
 ## with training dummies up to N combatants, `--status-interval S` seconds between status lines,
 ## `--name NAME` shown in LAN server lists, `--mode ffa|tdm|ctf|waves`, `--friendly-fire` (TDM),
-## `--bot-difficulty easy|normal|hard|insane`,
+## `--bot-difficulty easy|normal|hard|insane`, `--max-combatants N` (the room's capacity, default 16),
 ## `--no-discovery` stops beacons, `--stop-file PATH` (graceful shutdown, below), `--smoke-test`
 ## exits right after startup so CI can verify that the exported server boots.
 ## Logs go to stderr; stdout is reserved for the managed-mode JSON protocol.
@@ -33,6 +33,7 @@ func _ready() -> void:
 	])
 	var port := Platform.get_user_arg("--port", str(Protocol.DEFAULT_PORT)).to_int()
 	var bots := clampi(Platform.get_user_arg("--bots", "0").to_int(), 0, Protocol.MAX_PEERS - 1)
+	var capacity := clampi(Platform.get_user_arg("--max-combatants", "16").to_int(), 2, Protocol.MAX_PEERS)
 	_status_interval = maxf(Platform.get_user_arg("--status-interval", "10").to_float(), 1.0)
 	var map := Maps.from_args()
 	var gameplay := Maps.gameplay(map)
@@ -46,6 +47,7 @@ func _ready() -> void:
 	server.game_mode = GameMode.from_id(Platform.get_user_arg("--mode", "ffa"))
 	server.friendly_fire = Platform.user_args.has("--friendly-fire")
 	server.bot_difficulty = maxi(BotBrain.DIFFICULTY_IDS.find(Platform.get_user_arg("--bot-difficulty", "normal")), 0)
+	server.max_combatants = capacity
 	add_child(server)
 	var loadout := Loadouts.ffa()
 	var err := server.start(port, MOVEMENT, loadout, gameplay.spawn_points(), gameplay.pickup_spots(), null,
