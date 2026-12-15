@@ -154,9 +154,6 @@ jobs:
       # else is debug-signed.
       - name: Export Android and run 16 KB checks
         env:
-          # Gradle's default repository retries are too quick to survive a
-          # rate-limit window on a shared runner IP.
-          GRADLE_OPTS: "-Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=2000"
           KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
