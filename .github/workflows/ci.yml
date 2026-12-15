@@ -80,6 +80,23 @@ jobs:
           EOS_CLIENT_SECRET: ${{ secrets.EOS_CLIENT_SECRET }}
         run: bash tools/ci_eos_credentials.sh
 
+      # The exported-server smoke test used to live in the desktop job. It runs
+      # from the project source here, so it needs no desktop export; the linux
+      # native library built above is what the editor loads for the rewind.
+      - name: Server smoke test (every map and mode)
+        run: |
+          set -euo pipefail
+          for map in station spire foundry; do
+            for mode in ffa tdm ctf waves; do
+              timeout 60 godot --headless -- --server --map $map --mode $mode --no-discovery --smoke-test 2>&1 | tee smoke.log
+              grep -q "native rewind on" smoke.log
+              grep -q "smoke test OK" smoke.log
+            done
+          done
+          # The scripted fight gives the same events with and without the native path.
+          timeout 300 godot --headless -- --native-parity 2>&1 | tee parity.log
+          grep -q "NATIVE_PARITY OK" parity.log
+
       # Release tags are signed with the Play upload key when its secrets are
       # set (ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEY_ALIAS,
       # ANDROID_UPLOAD_KEY_PASSWORD; docs/release/releasing.md). Everything
