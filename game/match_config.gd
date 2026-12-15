@@ -53,13 +53,23 @@ static func open_rejoin() -> Dictionary:
 	return rejoin if not rejoin.is_empty() and Time.get_ticks_msec() < int(rejoin.until_ms) else {}
 
 
-## PLAN §3.5.1: a phone host takes 4 combatants (the Mi 11X failed the
-## 8-combatant host test, docs/perf/m4.md), a PC host 16 on LAN
-## (docs/perf/host-caps.md) and 8 online: 16 hasn't been measured through
-## the EOS relays.
-const PHONE_HOST_CAP := 4
-const PC_HOST_CAP := 16
-const PC_ONLINE_HOST_CAP := 8
+## A room this device hosts takes DEFAULT_HOST_CAP combatants, the host
+## counted, until the player picks another number in Settings
+## (`profile/host_cap`, 2..Protocol.MAX_PEERS). 8 is a choice, not a
+## measurement: the Mi 11X failed an 8-combatant host test (docs/perf/m4.md),
+## so a phone that struggles drops to 4. docs/decisions/0006-host-capacity-setting.md
+const DEFAULT_HOST_CAP := 8
+const HOST_CAP_MIN := 2
+
+
+## The room's capacity, the host counted: 8 is the host and seven others
+## (seven bots in single player, `max_bots()`).
+static func host_capacity() -> int:
+	var arg := Platform.get_user_arg("--host-cap")
+	if arg.is_valid_int():  # dev: host tests
+		return clampi(arg.to_int(), HOST_CAP_MIN, Protocol.MAX_PEERS)
+	var v: Variant = Settings.get_value("profile", "host_cap")
+	return clampi(v if v is int else DEFAULT_HOST_CAP, HOST_CAP_MIN, Protocol.MAX_PEERS)
 
 
 ## The bot counts this match can take: any number from 1 (0 in a lobby,
@@ -86,11 +96,7 @@ static func profile_bots() -> int:
 
 
 func max_combatants() -> int:
-	if Platform.get_user_arg("--host-cap").is_valid_int():  # dev: host tests
-		return clampi(Platform.get_user_arg("--host-cap").to_int(), 2, Protocol.MAX_PEERS)
-	if Platform.is_mobile():
-		return PHONE_HOST_CAP
-	return PC_ONLINE_HOST_CAP if online else PC_HOST_CAP
+	return host_capacity()
 
 
 static func make(p_mode: int, p_name: String, p_bots: int = 0, p_address: String = "") -> MatchConfig:
