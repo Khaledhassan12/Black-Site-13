@@ -256,8 +256,15 @@ func resolution_options() -> Array:
 
 
 ## The host-capacity setting's choices: people in the room, the host counted.
-static func host_cap_choices() -> Array:
-	return [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 48, Protocol.MAX_PEERS]
+## The device check (HostCapCheck) lands on an exact count rather than one of
+## these round numbers, so the current value is always among the choices.
+func host_cap_choices() -> Array:
+	var out: Array = [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 48, Protocol.MAX_PEERS]
+	var current: Variant = get_value("profile", "host_cap")
+	if current is int and not out.has(current):
+		out.append(current)
+		out.sort()
+	return out
 
 
 func get_value(section: String, key: String) -> Variant:
