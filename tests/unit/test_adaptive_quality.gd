@@ -56,15 +56,53 @@ func test_heat_steps_down_without_slow_frames_then_order() -> void:
 	assert_eq(AdaptiveQuality.step_down(), "", "nothing left to lower")
 
 
-## On "auto", MSAA goes first (phones' Medium has 2x; it is the cheapest
-## thing to give up); a chosen anti-aliasing mode is left alone.
-func test_msaa_steps_down_first_on_auto() -> void:
+## On "auto", MSAA is the last thing given up: changing the MSAA level
+## makes the renderer recompile its pipelines at once (the burst that made
+## glow worse, M4), so every step that recompiles nothing goes first. A mode
+## the player picked stays.
+func test_msaa_steps_down_last_on_auto() -> void:
 	Settings.set_value("video", "anti_aliasing", "auto")
-	assert_eq(AdaptiveQuality.step_down(), "msaa=0")
-	assert_eq(int(Settings.video("msaa")), 0)
-	assert_eq(AdaptiveQuality.step_down(), "render_scale=0.9")
+	var order: Array[String] = []
+	for i in 20:
+		var step := AdaptiveQuality.step_down()
+		if step.is_empty():
+			break
+		order.append(step)
+	assert_eq(order, ["render_scale=0.9", "render_scale=0.8", "render_scale=0.7", "render_scale=0.6",
+			"render_scale=0.5", "effects=0.4", "shadows=false", "msaa=0"])
 	Settings.set_value("video", "anti_aliasing", "msaa_2x")
-	assert_eq(AdaptiveQuality.step_down(), "render_scale=0.9", "the player's choice stays")
+	for i in 20:
+		if AdaptiveQuality.step_down().is_empty():
+			break
+	assert_eq(AdaptiveQuality.step_down(), "", "the player's choice stays")
+	assert_eq(int(Settings.video("msaa")), 1, "High's 2x MSAA is not touched")
+
+
+## A step lands as a visible change, so it waits for a lull: it is held while
+## the match reports a fight and goes through as soon as the fight ends.
+func test_a_step_waits_for_a_fight_to_end() -> void:
+	var aq := AdaptiveQuality.new()
+	aq.thermal = func() -> Vector2: return Vector2(0, NAN)
+	var fighting := [true]
+	aq.in_combat = func() -> bool: return fighting[0]
+	assert_eq(_feed(aq, 30.0, 25.0).size(), 0, "30 s of slow frames in a fight: no step")
+	fighting[0] = false
+	var steps := _feed(aq, 10.0, 25.0)
+	assert_eq(steps.size(), 1, "the step lands once the fight is over")
+	assert_almost_eq(float(Settings.video("render_scale")), 0.9, 0.001)
+
+
+## But it does not wait forever: a fight holds a step for DEFER_WINDOWS
+## windows, then the phone's frames win.
+func test_a_fight_holds_a_step_only_for_so_long() -> void:
+	var aq := AdaptiveQuality.new()
+	aq.thermal = func() -> Vector2: return Vector2(0, NAN)
+	aq.in_combat = func() -> bool: return true
+	assert_eq(_feed(aq, 50.0, 25.0).size(), 0, "30 s to notice the slow frames, 20 s held")
+	var steps := _feed(aq, 20.0, 25.0)
+	assert_eq(steps.size(), 1, "the wait runs out and the step lands anyway")
+	assert_string_contains(steps[0], "held")
+	assert_almost_eq(float(Settings.video("render_scale")), 0.9, 0.001)
 
 
 func test_headroom_near_throttling_counts_as_hot() -> void:
