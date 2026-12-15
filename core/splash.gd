@@ -1,0 +1,213 @@
+extends CanvasLayer
+## The branded boot screen: the studio splash, then the real work of opening
+## the menu (cold-start research, 2026-12-15).
+##
+## The bar only ever shows work that is actually happening. The menu scene is
+## loaded on a worker thread and reports its own fraction, so the bar is real
+## for that phase. Shader and pipeline compilation has no "x of y" in Godot:
+## the engine only exposes how many pipelines have been compiled so far, with
+## no total, so that phase shows the count and an activity sweep instead of an
+## invented percentage, and it ends when the pipelines stop arriving rather
+## than when a timer runs out.
+##
+## The engine's own boot splash draws the same image on the same background
+## (project.godot, application/boot_splash), so the handover from it to this
+## screen has nothing to cut between.
+
+## The brand mark. Today it is the app icon, so replacing the logo is a
+## one-file swap: drop the real asset here and both the engine splash
+## (project.godot, application/boot_splash/image) and this screen use it.
+const IMAGE := "res://art/icon/main_192.png"
+const BG := Color(0.027451, 0.043137, 0.070588)
+## Frames without a new pipeline that end the shader phase (about 0.35 s).
+const QUIET_FRAMES := 21
+## Hard cap, so a project that keeps compiling specializations in the
+## background cannot hold the menu hostage.
+const SHADER_PHASE_MAX_S := 6.0
+const FADE_S := 0.25
+
+var _root: Control
+var _track: Control
+var _wordmark: Label
+var _bar: ProgressBar
+var _sweep: ColorRect
+var _status: Label
+var _sweep_t := 0.0
+
+
+func _ready() -> void:
+	layer = 128
+	visible = false
+	_build()
+
+
+## Whether the branded screen should run at all: not for a dedicated server,
+## not without a renderer, and not for automated captures, which want the
+## scene itself rather than a splash over it.
+func available() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	if Platform.is_dedicated_server():
+		return false
+	if Platform.user_args.has("--shot"):
+		return false
+	return true
+
+
+## Loads `scene_path` behind the splash and hands over to it when its first
+## frames have compiled.
+func boot(scene_path: String) -> void:
+	if not available():
+		get_tree().change_scene_to_file.call_deferred(scene_path)
+		return
+	visible = true
+	_root.modulate.a = 1.0
+	_status.text = "Loading"
+	_bar.visible = true
+	_sweep.visible = false
+	_bar.value = 0.0
+	ResourceLoader.load_threaded_request(scene_path, "PackedScene")
+	var progress: Array = []
+	var status := ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		status = ResourceLoader.load_threaded_get_status(scene_path, progress)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			if progress.size() > 0:
+				_bar.value = float(progress[0]) * 100.0
+			await get_tree().process_frame
+	if status != ResourceLoader.THREAD_LOAD_LOADED:
+		Log.w("boot", "menu scene did not load (status %d)" % status)
+		get_tree().change_scene_to_file(scene_path)
+		await _close()
+		return
+	get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(scene_path) as PackedScene)
+	await get_tree().process_frame
+	await _wait_for_pipelines()
+	await _close()
+
+
+func _process(delta: float) -> void:
+	if not _sweep.visible:
+		return
+	# An activity sweep inside the bar's track: it says "working", never "how
+	# far", because the engine cannot say how far.
+	_sweep_t += delta
+	var track := _track.size.x
+	_sweep.position.x = fmod(_sweep_t * 420.0, track + _sweep.size.x) - _sweep.size.x
+
+
+## Real work, real end: the engine has no total to divide by, so this phase
+## ends when the pipelines stop arriving.
+func _wait_for_pipelines() -> void:
+	_bar.visible = false
+	_sweep.visible = true
+	_status.text = "Compiling shaders"
+	var last := _pipelines()
+	var quiet := 0
+	var started := Time.get_ticks_msec()
+	while quiet < QUIET_FRAMES:
+		await get_tree().process_frame
+		var n := _pipelines()
+		if n != last:
+			last = n
+			quiet = 0
+			_status.text = "Compiling shaders (%d)" % n
+		else:
+			quiet += 1
+		if Time.get_ticks_msec() - started > int(SHADER_PHASE_MAX_S * 1000.0):
+			break
+
+
+## Pipelines compiled so far, without the background specializations, which
+## keep arriving during play and are not part of the wait.
+func _pipelines() -> int:
+	return (int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS))
+		+ int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH))
+		+ int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE))
+		+ int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)))
+
+
+func _close() -> void:
+	var tween := create_tween()
+	tween.tween_property(_root, "modulate:a", 0.0, FADE_S)
+	await tween.finished
+	visible = false
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(bg)
+	# The same mark at the same size the engine's own splash draws it, so the
+	# two are indistinguishable when one hands over to the other.
+	var art := TextureRect.new()
+	art.texture = load(IMAGE)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(art)
+	# The wordmark under it, in the game's own display face. Placeholder: the
+	# real lockup replaces it with the image above.
+	_wordmark = Label.new()
+	_wordmark.text = "I O N F A L L"
+	_wordmark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wordmark.anchor_left = 0.5
+	_wordmark.anchor_right = 0.5
+	_wordmark.anchor_top = 0.5
+	_wordmark.anchor_bottom = 0.5
+	_wordmark.offset_left = -300.0
+	_wordmark.offset_right = 300.0
+	_wordmark.offset_top = 62.0
+	_wordmark.offset_bottom = 118.0
+	_wordmark.add_theme_font_override("font", load("res://ui/fonts/Rajdhani-Bold.ttf"))
+	_wordmark.add_theme_font_size_override("font_size", 44)
+	_wordmark.add_theme_color_override("font_color", Color(0.91, 0.957, 1.0))
+	_wordmark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_wordmark)
+	# The progress row sits under the wordmark, centred by anchors so it holds
+	# on any screen the game runs on.
+	_track = Control.new()
+	_track.anchor_left = 0.5
+	_track.anchor_right = 0.5
+	_track.anchor_top = 0.5
+	_track.anchor_bottom = 0.5
+	_track.offset_left = -210.0
+	_track.offset_right = 210.0
+	_track.offset_top = 150.0
+	_track.offset_bottom = 156.0
+	_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_track)
+	_bar = ProgressBar.new()
+	_bar.show_percentage = false
+	_bar.max_value = 100.0
+	_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_track.add_child(_bar)
+	_sweep = ColorRect.new()
+	_sweep.color = Color(0.31, 0.89, 1.0, 0.55)
+	_sweep.size = Vector2(96, 6)
+	_sweep.position = Vector2(0, 0)
+	_sweep.visible = false
+	_sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_track.add_child(_sweep)
+	_status = Label.new()
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.anchor_left = 0.5
+	_status.anchor_right = 0.5
+	_status.anchor_top = 0.5
+	_status.anchor_bottom = 0.5
+	_status.offset_left = -300.0
+	_status.offset_right = 300.0
+	_status.offset_top = 168.0
+	_status.offset_bottom = 196.0
+	_status.add_theme_color_override("font_color", Color(0.435, 0.529, 0.596))
+	_status.add_theme_font_size_override("font_size", 20)
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_status)
