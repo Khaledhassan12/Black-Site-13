@@ -157,8 +157,14 @@ jobs:
           # Not --headless: that is what kept the shader baker from running.
           # The baked SPIR-V is the same for every Vulkan driver, so the
           # runner's software rasterizer bakes exactly what the phone needs.
+          # --rendering-method mobile is load-bearing: given a driver on the
+          # command line and no method, main.cpp defaults to forward_plus, and
+          # the baker then bakes SceneForwardClustered pipelines that a phone
+          # running the Mobile renderer can never read, because the shader's
+          # own name is part of the cache key.
           xvfb-run -a -s "-screen 0 1280x720x24" \
             timeout 1800 godot --audio-driver Dummy --rendering-driver vulkan \
+            --rendering-method mobile \
             --install-android-build-template --export-$CONFIG "Android" build/android/ionfall.apk 2>&1 | tee export.log
           rm -f "$RUNNER_TEMP/upload.jks"
           test -f build/android/ionfall.apk
