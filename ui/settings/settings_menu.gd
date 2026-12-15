@@ -40,6 +40,7 @@ const SCHEMA := {
 	],
 	"SETTINGS_TAB_GAME": [
 		["profile", "host_cap", "SETTING_HOST_CAP", "choice", "host_cap_choices"],
+		["profile", "host_cap_check", "SETTING_HOST_CAP_CHECK", "action", "check_host_cap"],
 		["profile", "browser_players", "SETTING_BROWSER_PLAYERS", "check"],
 		["hud", "show_stats", "SETTING_SHOW_STATS", "check"],
 		["updates", "check", "SETTING_UPDATES_CHECK", "check"],
@@ -73,6 +74,8 @@ const REMAPPABLE := ["move_forward", "move_back", "move_left", "move_right", "ju
 
 var _listening_action: String = ""
 var _resolution_button: OptionButton
+var _host_cap_button: Button
+var _host_cap_check: HostCapCheck
 var _tabs: TabContainer
 var _controls: Dictionary = {}  ## "section/key" -> control, refreshed when a preset changes values
 var _key_buttons: Dictionary = {}  ## action -> Button
@@ -120,16 +123,97 @@ func open_touch_editor() -> void:
 
 func open() -> void:
 	visible = true
+	_refresh_host_cap_button()
 	var tab := Platform.get_user_arg("--settings-tab")  # dev: screenshots of a tab
 	if tab.is_valid_int():
 		_tabs.current_tab = clampi(tab.to_int(), 0, _tabs.get_tab_count() - 1)
+	if Platform.user_args.has("--host-cap-check"):  # dev: the check, headless or on a device
+		check_host_cap()
 
 
 func close() -> void:
 	_listening_action = ""
+	if _host_cap_check != null:
+		_host_cap_check.cancel()
 	Settings.save_settings()
 	visible = false
 	closed.emit()
+
+
+## Measures this phone (HostCapCheck) and applies what it found to the
+## player count. Runs on the menu's 3D backdrop while the screen is open, so
+## the answer is there by the time the player leaves the tab; in a match
+## there is no stage, and the pick stands untouched.
+func check_host_cap() -> void:
+	if _host_cap_check != null:
+		return  # already measuring
+	var stage := get_tree().get_first_node_in_group(HostCapCheck.STAGE_GROUP) as Node3D
+	if stage == null:
+		_set_host_cap_text(tr("HOST_CAP_CHECK_UNAVAILABLE"))
+		return
+	_host_cap_check = HostCapCheck.new()
+	add_child(_host_cap_check)
+	_set_host_cap_text(tr("HOST_CAP_CHECK_BUSY"))
+	if _host_cap_button != null:
+		_host_cap_button.disabled = true
+	var result: Dictionary = await _host_cap_check.run(stage)
+	if is_instance_valid(_host_cap_check):
+		_host_cap_check.queue_free()
+	_host_cap_check = null
+	if _host_cap_button != null:
+		_host_cap_button.disabled = false
+	_apply_host_cap(result)
+
+
+## Saves the measurement and, when the device carries fewer players than the
+## player picked, steps the setting down to what it does carry (and says so;
+## it is a measurement, not an error).
+func _apply_host_cap(result: Dictionary) -> void:
+	if not result.get("ok", false):
+		_set_host_cap_text(tr("HOST_CAP_CHECK_UNAVAILABLE"))
+		return
+	HostCapCheck.save_cached(result)
+	var capacity: int = result.capacity
+	var pick := MatchConfig.host_capacity()
+	var now := HostCapCheck.sustained(pick, capacity)
+	if now == pick:
+		_set_host_cap_text(tr("HOST_CAP_CHECK_STANDS") % capacity)
+		return
+	Settings.set_value("profile", "host_cap", now)
+	Settings.save_settings()
+	_rebuild_host_cap_choice()
+	_set_host_cap_text(tr("HOST_CAP_CHECK_LOWERED") % [capacity, now])
+
+
+func _set_host_cap_text(text: String) -> void:
+	if _host_cap_button != null:
+		_host_cap_button.text = text
+
+
+## The saved measurement of this device, if there is one.
+func _refresh_host_cap_button() -> void:
+	var cached := HostCapCheck.cached()
+	_set_host_cap_text(tr("HOST_CAP_CHECK_SAVED") % int(cached.capacity) if not cached.is_empty()
+			else tr("HOST_CAP_CHECK_RUN"))
+
+
+## The count the check set is not one of the round numbers the setting
+## offers, so the list is rebuilt around it (Settings.host_cap_choices lists
+## the current value too).
+func _rebuild_host_cap_choice() -> void:
+	var opt := _controls.get("profile/host_cap") as OptionButton
+	if opt == null:
+		return
+	var choices: Array = Settings.host_cap_choices()
+	opt.clear()
+	for c in choices:
+		opt.add_item(_choice_label(c))
+	opt.selected = maxi(choices.find(Settings.get_value("profile", "host_cap")), 0)
+	for conn in opt.item_selected.get_connections():
+		opt.item_selected.disconnect(conn.callable)
+	opt.item_selected.connect(func(i: int) -> void:
+		Settings.set_value("profile", "host_cap", choices[i])
+		check_host_cap())
 
 
 func _build_tab(tab_name: String, rows: Array) -> Control:
@@ -164,6 +248,14 @@ func _control_for(row: Array) -> Control:
 			var button := UiStyle.menu_button("SETTINGS_EDIT")
 			button.custom_minimum_size = Vector2(200, 44)
 			button.pressed.connect(Callable(self, row[4]))
+			if row[1] == "host_cap_check":
+				# The button carries the measurement's result, so it needs the
+				# column's width to show a sentence.
+				button.custom_minimum_size = Vector2(260, 44)
+				button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				_host_cap_button = button
+				_refresh_host_cap_button()
 			return button
 		"check":
 			var check := CheckButton.new()
@@ -180,7 +272,9 @@ func _control_for(row: Array) -> Control:
 			opt.item_selected.connect(func(i: int) -> void:
 				Settings.set_value(section, key, choices[i])
 				if key == "display_mode":
-					_rebuild_resolution_choices())
+					_rebuild_resolution_choices()
+				elif key == "host_cap":
+					check_host_cap())
 			if key == "resolution":
 				_resolution_button = opt
 			return opt
