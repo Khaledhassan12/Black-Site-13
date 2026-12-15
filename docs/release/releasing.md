@@ -44,6 +44,24 @@ them yourself (never commit them):
 
 The EOS secrets (online play) are already set.
 
+### The signing key is permanent
+
+CI signs every Android release with one key, alias `ionfall`
+(`CN=IONFALL, O=Lunavael Studios, C=EG`, valid until 2054). Its certificate
+SHA-256 is
+
+    F5:D7:B8:B7:69:66:C3:74:E6:4D:2C:68:54:0F:00:74:B4:5A:2A:5D:D9:AC:03:69:4C:A2:38:B2:71:FB:67:61
+
+A build signed with anything else cannot install over an existing install,
+so that fingerprint is the thing to check when an update refuses to install.
+The key itself lives only in the repository secrets above; a copy for the
+owner is in Drive as "IONFALL Android signing key", and it is not in this
+repository.
+
+Losing the key means no phone that already has the app can take an update in
+place: every later build would need an uninstall first, which wipes the
+player's profile and settings. Keep the Drive copy.
+
 ## Building by hand
 
 `tools/package_release.sh` (desktop and servers) and
