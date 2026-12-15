@@ -134,7 +134,6 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" \
             timeout 1800 godot --audio-driver Dummy --rendering-driver vulkan \
             --install-android-build-template --export-$CONFIG "Android" build/android/ionfall.apk 2>&1 | tee export.log
-          if grep -q "ERROR" export.log; then echo "::error::Android export logged errors"; exit 1; fi
           rm -f "$RUNNER_TEMP/upload.jks"
           test -f build/android/ionfall.apk
           unzip -l build/android/ionfall.apk | grep -q "lib/arm64-v8a/libionfall_native"
@@ -145,6 +144,16 @@ jobs:
           echo "baked shader cache entries in the APK: $baked"
           unzip -l build/android/ionfall.apk | grep -i 'shader_cache' | head -3 || true
           if [ "$baked" -lt 1 ]; then echo "::error::the shader baker produced nothing"; exit 1; fi
+          # An editor with a display loads the project's translations, and
+          # Godot 4.7.2 logs these three lines for the multi-locale CSV
+          # (docs/toolchain.md). They are not export failures; any other
+          # ERROR line still fails the build.
+          fatal=$(grep -E "ERROR" export.log | grep -vE "Translation|locale/strings.csv|res\.is_null" || true)
+          if [ -n "$fatal" ]; then
+            printf '%s\n' "$fatal"
+            echo "::error::Android export logged errors"
+            exit 1
+          fi
           if [ "$CONFIG" = release ]; then
             mkdir -p dist
             cp build/android/ionfall.apk "dist/ionfall-$VERSION-android-arm64.apk"
