@@ -9,9 +9,9 @@ file is reverted.
     tools/set_texture_limits.py 0          # put them all back
 
 Why these files and not others: weapons and characters are seen at arm's length
-in play, so half resolution does not show; the environment normal maps are walls
-and crates a player stands next to, so they keep their size and are not in the
-list at all.
+in play, so half resolution does not show; the environment normal maps and the
+environment metalness/roughness maps are walls, floors and crates a player stands
+next to, so they keep their size and are not in the list at all.
 """
 
 import sys
@@ -19,8 +19,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# The measured set (docs/perf/textures.md): 12 weapon and character normal maps,
-# 8 weapon mask maps, 10 metalness/roughness maps, the decals atlas.
+# The measured set (docs/perf/texture-limits-512.md): 12 weapon and character
+# normal maps, 8 weapon mask maps, 4 character metalness/roughness maps, the
+# decals atlas. The six environment metalness/roughness maps are deliberately
+# not here.
 FILES = [
     # weapon normal maps
     "art/weapons/ionfall/arc_launcher_normal.jpg",
@@ -50,12 +52,6 @@ FILES = [
     "art/characters/meshy/sentinel/sentinel_mr_1k.png",
     "art/characters/meshy/spacer/spacer_mr_1k.png",
     "art/characters/meshy/vanguard/vanguard_mr_1k.png",
-    "art/environment/scifi/T_Props_Batch1_ORM.png",
-    "art/environment/scifi/T_Props_Crates_ORM.png",
-    "art/environment/scifi/T_Trim_01_ORM.png",
-    "art/environment/scifi/T_Trim_02_ORM.png",
-    "art/environment/scifi/T_Trim_03_ORM.png",
-    "art/textures/station_panel_orm.png",
     # decals
     "art/environment/scifi/T_Decals.png",
 ]
