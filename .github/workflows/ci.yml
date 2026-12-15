@@ -107,6 +107,32 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
 
+      # The APK ships its dex files uncompressed, and deflate takes them to
+      # about a third of the stored size. Godot has no option for that one,
+      # and the app build.gradle that would carry it is rewritten on every
+      # export by --install-android-build-template, so it goes in as a Gradle
+      # init script: Gradle runs everything in $GRADLE_USER_HOME/init.d before
+      # the build, and the rewrite never touches that directory. The native
+      # libraries are a Godot option instead (gradle_build/
+      # compress_native_libraries in export_presets.cfg).
+      - name: Compress the APK's dex files
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/android_packaging.gradle" <<'GRADLE'
+          // Compresses classes.dex inside the APK. Godot's template leaves it
+          // stored, which is roughly three times the download it needs to be.
+          gradle.allprojects { proj ->
+              proj.plugins.withId('com.android.application') {
+                  def androidExt = proj.extensions.findByName('android')
+                  if (androidExt != null) {
+                      androidExt.packagingOptions.dex.useLegacyPackaging = true
+                  }
+              }
+          }
+          GRADLE
+          cat "$HOME/.gradle/init.d/android_packaging.gradle"
+
       # Release tags are signed with the Play upload key when its secrets are
       # set (ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEY_ALIAS,
       # ANDROID_UPLOAD_KEY_PASSWORD; docs/release/releasing.md). Everything
@@ -160,6 +186,46 @@ jobs:
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "::warning::No Android upload key secrets: the release has no APK"
           fi
+
+      # The download size is the number that matters on a phone, and the two
+      # switches that set it are invisible in the log unless they are printed.
+      # The compression method per entry is read from the APK itself, so a
+      # switch that silently stopped working shows up here.
+      - name: Report the APK
+        run: |
+          set -euo pipefail
+          APK=build/android/ionfall.apk
+          bytes=$(stat -c%s "$APK")
+          listing=$(unzip -v "$APK")
+          names=$(unzip -l "$APK")
+          # Method (Stored/Defl), size and ratio for one entry, by pattern.
+          entry() {
+            printf '%s\n' "$listing" | awk -v pat="$1" '$NF ~ pat { print $2, $3, $4 }' | sed -n 1p
+          }
+          godot=$(entry 'lib/arm64-v8a/libgodot_android\\.so$')
+          dex=$(entry '^classes\\.dex$')
+          libs=$(printf '%s\n' "$listing" \
+            | awk '$NF ~ /^lib\// { n++; total += $1; if ($2 == "Stored") stored++ } END { print n " libs, " stored + 0 " stored, " total " bytes" }')
+          fwd=$(printf '%s\n' "$names" | grep -c 'SceneForwardClusteredShaderRD' || true)
+          mob=$(printf '%s\n' "$names" | grep -c 'SceneForwardMobileShaderRD' || true)
+          fwdonly=$(printf '%s\n' "$names" \
+            | grep -Ec 'Sdfgi|VoxelGi|Ssil|Ssao|ScreenSpaceReflection|VolumetricFog|Fsr2|FsrUpscale|TaaResolve' || true)
+          echo "APK bytes: $bytes"
+          echo "native libs: $libs"
+          echo "libgodot_android.so (method size ratio): $godot"
+          echo "classes.dex (method size ratio): $dex"
+          echo "shader cache: clustered $fwd, mobile $mob, forward-plus-only $fwdonly"
+          {
+            echo "### Android APK"
+            echo ""
+            echo "| what | value |"
+            echo "| --- | --- |"
+            echo "| bytes | $bytes |"
+            echo "| native libs | $libs |"
+            echo "| libgodot_android.so (method, size, ratio) | $godot |"
+            echo "| classes.dex (method, size, ratio) | $dex |"
+            echo "| shader cache: clustered / mobile / forward-plus-only | $fwd / $mob / $fwdonly |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Manual runs publish the debug APK as a release asset, so it can be
       # downloaded on a phone as one file instead of unzipping an artifact.
