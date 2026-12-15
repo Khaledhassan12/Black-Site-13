@@ -97,6 +97,16 @@ jobs:
           timeout 300 godot --headless -- --native-parity 2>&1 | tee parity.log
           grep -q "NATIVE_PARITY OK" parity.log
 
+      # The shader baker only runs when the editor has a rendering device, and
+      # a headless export silently skips it (the APK shipped with no baked
+      # shaders at all). A virtual display plus Mesa's software Vulkan gives
+      # the editor one on a runner with no GPU.
+      - name: Install the virtual display and software Vulkan
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
+
       # Release tags are signed with the Play upload key when its secrets are
       # set (ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEY_ALIAS,
       # ANDROID_UPLOAD_KEY_PASSWORD; docs/release/releasing.md). Everything
@@ -118,12 +128,23 @@ jobs:
           fi
           python3 tools/write_build_info.py --platform android --arch arm64 --config $CONFIG
           mkdir -p build/android
-          timeout 1800 godot --headless --install-android-build-template --export-$CONFIG "Android" build/android/ionfall.apk 2>&1 | tee export.log
+          # Not --headless: that is what kept the shader baker from running.
+          # The baked SPIR-V is the same for every Vulkan driver, so the
+          # runner's software rasterizer bakes exactly what the phone needs.
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout 1800 godot --audio-driver Dummy --rendering-driver vulkan \
+            --install-android-build-template --export-$CONFIG "Android" build/android/ionfall.apk 2>&1 | tee export.log
           if grep -q "ERROR" export.log; then echo "::error::Android export logged errors"; exit 1; fi
           rm -f "$RUNNER_TEMP/upload.jks"
           test -f build/android/ionfall.apk
           unzip -l build/android/ionfall.apk | grep -q "lib/arm64-v8a/libionfall_native"
           bash tools/check_16kb.sh build/android/ionfall.apk
+          # The baker's work is proved from the artifact, not from the log:
+          # without it every phone compiles every shader itself on every launch.
+          baked=$(unzip -l build/android/ionfall.apk | grep -ci 'shader_cache' || true)
+          echo "baked shader cache entries in the APK: $baked"
+          unzip -l build/android/ionfall.apk | grep -i 'shader_cache' | head -3 || true
+          if [ "$baked" -lt 1 ]; then echo "::error::the shader baker produced nothing"; exit 1; fi
           if [ "$CONFIG" = release ]; then
             mkdir -p dist
             cp build/android/ionfall.apk "dist/ionfall-$VERSION-android-arm64.apk"
