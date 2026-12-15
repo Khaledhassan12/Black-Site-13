@@ -27,6 +27,12 @@ func _ready() -> void:
 	var target := SERVER_MAIN if Platform.is_dedicated_server() else MAIN_MENU
 	if not Platform.is_dedicated_server() and Platform.user_args.has("--test-clients"):
 		target = TEST_CLIENTS
+	# The client menu opens behind the branded splash: it loads the scene with
+	# real progress and stays up until the first frames have compiled
+	# (core/splash.gd). Servers and test clients take the direct path.
+	if target == MAIN_MENU:
+		Splash.boot(MAIN_MENU)
+		return
 	get_tree().change_scene_to_file.call_deferred(target)
 
 
