@@ -107,6 +107,21 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
 
+      # Gradle resolves the Android Gradle plugin and its dependencies from
+      # the network on every run. A cold resolve is slow, and when the runner's
+      # shared IP hits Maven Central's rate limit the build dies before it ever
+      # reaches the export ("429 Too Many Requests" resolving the plugin). Two
+      # builds in a row failed that way. The cache makes later runs independent
+      # of that, and the retry settings below ride out a short window.
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-agp861-v1
+          restore-keys: gradle-${{ runner.os }}-
+
       # The APK ships its dex files uncompressed, and deflate takes them to
       # about a third of the stored size. Godot has no option for that one,
       # and the app build.gradle that would carry it is rewritten on every
@@ -139,6 +154,9 @@ jobs:
       # else is debug-signed.
       - name: Export Android and run 16 KB checks
         env:
+          # Gradle's default repository retries are too quick to survive a
+          # rate-limit window on a shared runner IP.
+          GRADLE_OPTS: "-Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=2000"
           KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
