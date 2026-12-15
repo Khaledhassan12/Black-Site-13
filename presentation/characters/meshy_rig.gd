@@ -17,7 +17,8 @@ const STYLIZED_SHADER := preload("res://presentation/characters/meshy_character_
 ## Quality tiers (Settings preset "detail"), each its own mesh and
 ## material baked from the one source model (tools/bake_character_tiers.gd):
 ## high = full mesh, 2K PBR textures; medium = half the triangles, 1K
-## textures; low = a quarter, one 512 posterized texture, stylized shader.
+## textures imported at 512 (docs/perf/texture-limits-512.md); low = a
+## quarter, one 512 posterized texture, stylized shader.
 const TIERS := ["high", "medium", "low"]
 ## High keeps the full mesh's finer levels further out (its LODs dropped to
 ## a quarter of the triangles from 4 m).
@@ -117,7 +118,7 @@ static func tier_mesh_path(c: String, t: String) -> String:
 
 
 ## Builds that leave the 2K textures out (the Android presets) have no
-## high material: high detail falls back to the 1K medium one.
+## high material: high detail falls back to the medium one.
 static func tier_material_path(c: String, t: String) -> String:
 	var path := DIR + c + "/" + c + "_mat_" + t + ".tres"
 	if t == "high" and not ResourceLoader.exists(path):
