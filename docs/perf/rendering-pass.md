@@ -106,7 +106,7 @@ corridor they turned grey).
 | Debanding | `project.godot` |
 | Specular anti-aliasing: roughness raised where the normal map varies within a texel (less shimmer at 0.6 render scale), baked at import | the ORM / metal-rough textures of the kit, characters and weapons |
 | Anti-aliasing setting: Auto (the preset's) / Off / FXAA / MSAA 2× / MSAA 4× | `Settings.anti_aliasing_for`, Video tab |
-| Phone Medium uses 2× MSAA on Auto (tile-based GPUs resolve it in tile memory). The adaptive governor's first step-down turns it off, before render scale, so a phone that can't afford it loses it after 30 s of slow frames or on thermal pressure. A mode the player picked stays | `Settings.MOBILE_EXTRAS`, `AdaptiveQuality.step_down` |
+| Phone Medium uses 2× MSAA on Auto (tile-based GPUs resolve it in tile memory). The adaptive governor gives it up last, after render scale, effects and shadows, because changing the MSAA level mid-match makes the renderer recompile its pipelines at once (governor-step-order.md); a phone that can't afford it loses it after 30 s of slow frames or on thermal pressure, in a lull between fights. A mode the player picked stays | `Settings.MOBILE_EXTRAS`, `AdaptiveQuality.step_down` |
 | Blob shadows under characters when realtime shadows are off (Low, phone Medium) | `BlobShadows`: one MultiMesh draw, a floor ray per character, fading with height; compiled in the warm-up |
 
 ## Download and memory
