@@ -67,10 +67,10 @@ func test_the_measurement_is_saved_for_this_device_and_quality() -> void:
 		return
 	HostCapCheck.save_cached({"ok": true, "cost_ms": 1.5, "capacity": 11})
 	assert_eq(int(HostCapCheck.cached().get("capacity", 0)), 11)
-	var quality: Variant = Settings.get_value("video", "quality")
-	Settings.set_value("video", "quality", "low" if quality != "low" else "high")
-	assert_true(HostCapCheck.cached().is_empty(), "another preset is another measurement")
-	Settings.set_value("video", "quality", quality)
+	var cap: Variant = Settings.get_value("video", "fps_cap")
+	Settings.set_value("video", "fps_cap", 30 if int(cap) != 30 else 60)
+	assert_true(HostCapCheck.cached().is_empty(), "another frame cap is another measurement")
+	Settings.set_value("video", "fps_cap", cap)
 	assert_eq(int(HostCapCheck.cached().get("capacity", 0)), 11, "the old measurement comes back")
 
 
@@ -89,7 +89,12 @@ func test_a_run_measures_and_leaves_the_stage_as_it_found_it() -> void:
 	camera.current = true
 	var check := HostCapCheck.new()
 	add_child_autofree(check)
+	# A capsule body: the test is about the measurement and its clean-up, not
+	# about loading six animated characters into a headless run.
+	var style := PlayerVisual.style
+	PlayerVisual.style = "capsule"
 	var result: Dictionary = await check.run(stage)
+	PlayerVisual.style = style
 	assert_true(result.get("ok", false), "the check ran")
 	assert_between(result.capacity, MatchConfig.HOST_CAP_MIN, Protocol.MAX_PEERS)
 	assert_eq(int(result.frames), HostCapCheck.SAMPLE_FRAMES)
