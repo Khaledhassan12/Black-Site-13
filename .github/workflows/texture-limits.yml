@@ -1,0 +1,194 @@
+name: Texture limits
+
+# Cuts the shipped texture set to 512 by setting process/size_limit in the
+# .import files, so the importer produces smaller textures and nothing in art/
+# moves. It captures a weapon and a character on the phone's renderer before and
+# after, commits both captures next to the change, and commits the .import edits
+# themselves. tools/set_texture_limits.py 0 puts the field back.
+#
+# Dispatch only: it changes committed files, so it runs when someone asks.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_RELEASE: "4.7.2-stable"
+
+jobs:
+  limits:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/godot-project
+
+      - name: Install the virtual display and software Vulkan
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
+
+      # The capture scene lives here rather than in the tree: it exists to
+      # answer one question about one change, and a committed scene would be
+      # dead weight the moment the answer is in.
+      - name: Write the capture scene
+        run: |
+          set -euo pipefail
+          mkdir -p tools/texture_check
+          cat > tools/texture_check/texture_check.gd <<'GD'
+          extends Node3D
+          ## Renders one weapon and one character side by side, in the phone's
+          ## renderer and preset, for looking at a texture change before and
+          ## after it lands. It asserts nothing: the image is for a person.
+
+          const OUT_DEFAULT := "/tmp/texture_check.png"
+          const WARM_FRAMES := 90
+          const WEAPON := "res://art/weapons/ionfall/pulse_rifle.glb"
+          const CHARACTER := "res://art/characters/meshy/operative/operative.glb"
+
+          var _frames := 0
+          var _out := ""
+
+
+          func _ready() -> void:
+          	_out = Platform.get_user_arg("--out")
+          	if _out.is_empty():
+          		_out = OUT_DEFAULT
+          	Settings.set_value("video", "quality", "medium")
+          	Settings.set_value("video", "shadows", true)
+          	Settings.set_value("video", "msaa", 1)
+          	Settings.set_value("video", "probe", false)
+          	Settings.apply_video()
+
+          	var camera := Camera3D.new()
+          	camera.fov = 40.0
+          	camera.current = true
+          	add_child(camera)
+          	camera.transform = Transform3D(Basis(), Vector3(0.0, 1.15, 2.6)).looking_at(
+          			Vector3(0.0, 0.95, 0.0), Vector3.UP)
+
+          	var key := DirectionalLight3D.new()
+          	key.rotation_degrees = Vector3(-38.0, 34.0, 0.0)
+          	key.light_energy = 1.15
+          	key.shadow_enabled = true
+          	add_child(key)
+          	var fill := DirectionalLight3D.new()
+          	fill.rotation_degrees = Vector3(-12.0, -140.0, 0.0)
+          	fill.light_energy = 0.45
+          	add_child(fill)
+
+          	var world := WorldEnvironment.new()
+          	var env := Environment.new()
+          	env.background_mode = Environment.BG_COLOR
+          	env.background_color = Color(0.05, 0.07, 0.10)
+          	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+          	env.ambient_light_color = Color(0.55, 0.62, 0.75)
+          	env.ambient_light_energy = 0.9
+          	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+          	world.environment = env
+          	add_child(world)
+
+          	var character := _instance(CHARACTER, "character")
+          	if character != null:
+          		character.position = Vector3(-0.55, 0.0, 0.0)
+          	var weapon := _instance(WEAPON, "weapon")
+          	if weapon != null:
+          		weapon.position = Vector3(0.62, 1.0, 0.15)
+          		weapon.rotation_degrees = Vector3(0.0, -28.0, 0.0)
+          		weapon.scale = Vector3.ONE * 1.6
+
+
+          func _instance(path: String, label: String) -> Node3D:
+          	if not ResourceLoader.exists(path):
+          		push_warning("texture_check: %s missing at %s" % [label, path])
+          		return null
+          	var packed := load(path) as PackedScene
+          	if packed == null:
+          		push_warning("texture_check: %s did not load as a scene: %s" % [label, path])
+          		return null
+          	var node := packed.instantiate() as Node3D
+          	add_child(node)
+          	return node
+
+
+          func _process(_delta: float) -> void:
+          	_frames += 1
+          	if _frames < WARM_FRAMES:
+          		return
+          	var image := get_viewport().get_texture().get_image()
+          	var err := image.save_png(_out)
+          	if err != OK:
+          		push_error("texture_check: could not write %s (%d)" % [_out, err])
+          		get_tree().quit(1)
+          		return
+          	print("TEXTURE_CHECK wrote %s" % _out)
+          	get_tree().quit(0)
+          GD
+          cat > tools/texture_check/texture_check.tscn <<'TSCN'
+          [gd_scene load_steps=2 format=3]
+
+          [ext_resource type="Script" path="res://tools/texture_check/texture_check.gd" id="1"]
+
+          [node name="TextureCheck" type="Node3D"]
+          script = ExtResource("1")
+          TSCN
+          timeout 600 godot --headless --import
+
+      - name: Capture before
+        run: |
+          set -euo pipefail
+          mkdir -p docs/perf
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout 1200 godot --audio-driver Dummy --rendering-driver vulkan \
+            --rendering-method mobile --resolution 1280x720 \
+            tools/texture_check/texture_check.tscn -- --out docs/perf/texture_check_before.png 2>&1 | tee before.log
+          grep -q "TEXTURE_CHECK" before.log
+          test -s docs/perf/texture_check_before.png
+          stat -c 'before %s bytes' docs/perf/texture_check_before.png
+
+      - name: Set the limits and reimport
+        run: |
+          set -euo pipefail
+          python3 tools/set_texture_limits.py 512 | tee limits.log
+          timeout 900 godot --headless --import
+          # The imported textures are what the APK carries, so their total is
+          # the number to watch before the APK itself is built.
+          du -cb .godot/imported/*.ctex | tail -1
+
+      - name: Capture after
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout 1200 godot --audio-driver Dummy --rendering-driver vulkan \
+            --rendering-method mobile --resolution 1280x720 \
+            tools/texture_check/texture_check.tscn -- --out docs/perf/texture_check_after.png 2>&1 | tee after.log
+          grep -q "TEXTURE_CHECK" after.log
+          test -s docs/perf/texture_check_after.png
+          stat -c 'after %s bytes' docs/perf/texture_check_after.png
+
+      - name: Commit the limits and the two captures
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A art docs/perf
+          if git diff --cached --quiet; then
+            echo "texture limits already set"
+          else
+            git commit -m "Textures: ship the measured set at 512 through the importer"
+            git push
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: texture-check
+          path: |
+            docs/perf/texture_check_before.png
+            docs/perf/texture_check_after.png
+            before.log
+            after.log
+            limits.log
