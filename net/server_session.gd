@@ -77,11 +77,13 @@ var local_spectating: bool = false
 var local_command: PlayerCommand
 var anomalies: int = 0
 var networked: bool = false
-## Most combatants (humans + bots) this session admits: 16 dedicated,
-## 8 PC listen host, 4 phone host (PLAN §3.5.1).
+## Most combatants (humans + bots) this session admits, the host counted:
+## a listen host sets it from Settings (MatchConfig.host_capacity, 8 by
+## default); a dedicated server from `--max-combatants` (16 by default,
+## PLAN §3.5.2), up to Protocol.MAX_PEERS.
 var map_id: String = Maps.DEFAULT  ## sent in WELCOME and beacons
 var time_limit_ticks: int = Balance.MODES.default_time_limit_ticks
-var max_combatants: int = Protocol.MAX_PEERS
+var max_combatants: int = 16
 var lobby_after_match: bool = false
 ## Team modes: the teams picked in the lobby, profile uuid -> team. Players
 ## not in it join the smaller team.
