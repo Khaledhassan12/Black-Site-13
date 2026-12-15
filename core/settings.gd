@@ -148,6 +148,19 @@ func apply_audio() -> void:
 		AudioServer.set_bus_effect_enabled(0, 0, bool(get_value("audio", "night_mode")))
 
 
+## The directional shadow atlas is allocated at this size while shadows are
+## off: the renderer creates it either way, and Medium ships 2048 (16 MiB of
+## the texture memory M4 counted) with its shadows off on phones.
+const SHADOW_ATLAS_OFF := 256
+
+
+## The directional shadow atlas this session uses: the preset's while shadows
+## render, the smallest Godot takes while they don't (SHADOW_ATLAS_OFF).
+## Turning shadows on or off applies the other one (apply_video runs again).
+func shadow_atlas_size(preset: Dictionary) -> int:
+	return int(preset.get("shadow_size", 4096)) if video("shadows") == true else SHADOW_ATLAS_OFF
+
+
 ## Render scale (bilinear on the Mobile renderer, PLAN §3.9) and fps cap.
 func apply_video() -> void:
 	if Platform.is_dedicated_server():
@@ -192,14 +205,14 @@ func apply_video() -> void:
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa.y == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
 	root.anisotropic_filtering_level = preset.aniso
 	root.mesh_lod_threshold = preset.lod
-	RenderingServer.directional_shadow_atlas_set_size(preset.shadow_size, true)
+	RenderingServer.directional_shadow_atlas_set_size(shadow_atlas_size(preset), true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(preset.soft_shadows)
 	RenderingServer.positional_soft_shadow_filter_set_quality(preset.soft_shadows)
 	_apply_fps_cap()
 	Log.d("settings", "video applied: window %s, 3D scale %.2f (%s), msaa %d, fxaa %s, aniso %d, lod %.1f, shadows %d px (soft %d), fps cap %d" % [
 			DisplayServer.window_get_size() if desktop else Vector2i.ZERO, scale,
 			"fsr" if root.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR else "bilinear", aa.x, aa.y == 1,
-			preset.aniso, preset.lod, preset.shadow_size, preset.soft_shadows, Engine.max_fps])
+			preset.aniso, preset.lod, shadow_atlas_size(preset), preset.soft_shadows, Engine.max_fps])
 
 
 ## Menus and the lobby on a phone run at most MENU_FPS: their backdrop is
@@ -337,7 +350,7 @@ const QUALITY := {
 ## Mi 11X ~0.9 ms of GPU time, so phones leave it off on Medium; desktops
 ## keep it (m4.md). Phones get 2x MSAA on Medium: on tile-based GPUs it
 ## resolves in tile memory, and at 0.6 render scale the edges need it. If the
-## phone can't afford it, AdaptiveQuality turns it off first (`--aa-bench`
+## phone can't afford it, AdaptiveQuality gives it up last (`--aa-bench`
 ## measures its cost on the device).
 const MOBILE_EXTRAS := {"medium": {"probe": false, "msaa": 1}}
 const QUALITY_NAMES := ["low", "medium", "high", "ultra", "custom"]
