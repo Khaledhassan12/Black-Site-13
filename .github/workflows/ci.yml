@@ -140,10 +140,12 @@ jobs:
         run: |
           set -euo pipefail
           TAG=ci-android-latest
+          NOTES="Debug APK built from $GITHUB_SHA by run $GITHUB_RUN_ID."
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
-              --title "CI Android build (latest)" \
-              --notes "Debug APK built from $GITHUB_SHA by run $GITHUB_RUN_ID."
+              --title "CI Android build (latest)" --notes "$NOTES"
+          # Every publish names the build it ships, not only the first one.
+          gh release edit "$TAG" --notes "$NOTES"
           gh release upload "$TAG" build/android/ionfall.apk --clobber
 
       - name: Hand the release files on
