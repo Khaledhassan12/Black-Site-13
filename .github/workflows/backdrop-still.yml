@@ -1,0 +1,77 @@
+name: Backdrop still
+
+# Regenerates ui/main_menu/backdrop_still.png, the still the main menu opens on
+# while the live 3D backdrop loads. It is the menu camera's first view with no
+# UI, rendered with the same helpers the menu uses (menu_backdrop.gd), so the
+# still and the live map line up and the fade between them has nothing to jump.
+#
+# Run it after the map, the lighting or the menu camera changes. It needs a
+# rendering device, so it renders on a virtual display with Mesa's software
+# Vulkan and commits the PNG back to the branch it ran on.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_RELEASE: "4.7.2-stable"
+
+jobs:
+  still:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/godot-project
+
+      - name: Install the virtual display and software Vulkan
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
+
+      - name: Render the still
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout 1200 godot --audio-driver Dummy --rendering-driver vulkan \
+            --resolution 1280x720 tools/backdrop_capture/backdrop_capture.tscn -- \
+            --out ui/main_menu/backdrop_still.png 2>&1 | tee still.log
+          grep -q "BACKDROP_STILL" still.log
+          test -s ui/main_menu/backdrop_still.png
+
+      - name: Import the new asset
+        run: timeout 600 godot --headless --import
+
+      # What the player sees on the first frame: the menu over the still, with
+      # its own shade and buttons. Kept as an artifact, not committed.
+      - name: Capture the menu's first frame
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            timeout 1200 godot --audio-driver Dummy --rendering-driver vulkan \
+            --resolution 1280x720 -- --shot /tmp/menu_first_paint.png --shot-after 0 2>&1 | tee first.log
+          test -s /tmp/menu_first_paint.png
+
+      - name: Commit it when it changed
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ui/main_menu/backdrop_still.png ui/main_menu/backdrop_still.png.import
+          if git diff --cached --quiet; then
+            echo "still unchanged"
+          else
+            git commit -m "Backdrop still: regenerated from the menu camera"
+            git push
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backdrop-still
+          path: |
+            ui/main_menu/backdrop_still.png
+            /tmp/menu_first_paint.png
