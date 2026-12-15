@@ -159,14 +159,41 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          # Tags and manual runs ship a release export: it is smaller and it
+          # drops the debug runtime checks. Push runs stay debug so main can be
+          # checked without paying for a release build.
           CONFIG=debug
-          if [[ "$GITHUB_REF" == refs/tags/v* && -n "$KEYSTORE_BASE64" ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/v* || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             CONFIG=release
-            (umask 077; echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks")
-            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/upload.jks"
-            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KEY_ALIAS"
-            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEY_PASSWORD"
           fi
+          SIGNER="the build's own debug keystore"
+          if [ "$CONFIG" = release ]; then
+            if [ -n "$KEYSTORE_BASE64" ]; then
+              (umask 077; echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks")
+              export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/upload.jks"
+              export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KEY_ALIAS"
+              export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEY_PASSWORD"
+              SIGNER="the upload key"
+            else
+              # No upload key in this repository's secrets. A release export
+              # still has to be signed, so use the standard Android debug key:
+              # one installable APK, no Play upload, and the report below says
+              # which key signed it.
+              mkdir -p "$HOME/.android"
+              if [ ! -f "$HOME/.android/debug.keystore" ]; then
+                keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android \
+                  -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+                  -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+              fi
+              export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/.android/debug.keystore"
+              export GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey
+              export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
+              SIGNER="the Android debug key (no upload key in CI)"
+            fi
+          fi
+          echo "config: $CONFIG"
+          echo "signer: $SIGNER"
+          { echo "APK_CONFIG=$CONFIG"; echo "APK_SIGNER=$SIGNER"; } >> "$GITHUB_ENV"
           python3 tools/write_build_info.py --platform android --arch arm64 --config $CONFIG
           mkdir -p build/android
           # Not --headless: that is what kept the shader baker from running.
@@ -231,7 +258,11 @@ jobs:
           mob=$(printf '%s\n' "$names" | grep -c 'SceneForwardMobileShaderRD' || true)
           fwdonly=$(printf '%s\n' "$names" \
             | grep -Ec 'Sdfgi|VoxelGi|Ssil|Ssao|ScreenSpaceReflection|VolumetricFog|Fsr2|FsrUpscale|TaaResolve' || true)
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          cert=$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null | grep -m1 'SHA-256 digest' || true)
           echo "APK bytes: $bytes"
+          echo "config: ${APK_CONFIG:-unknown}, signer: ${APK_SIGNER:-unknown}"
+          echo "signing certificate: $cert"
           echo "native libs: $libs"
           echo "libgodot_android.so (method size ratio): $godot"
           echo "classes.dex (method size ratio): $dex"
@@ -242,22 +273,24 @@ jobs:
             echo "| what | value |"
             echo "| --- | --- |"
             echo "| bytes | $bytes |"
+            echo "| config / signer | ${APK_CONFIG:-unknown} / ${APK_SIGNER:-unknown} |"
+            echo "| signing certificate | $cert |"
             echo "| native libs | $libs |"
             echo "| libgodot_android.so (method, size, ratio) | $godot |"
             echo "| classes.dex (method, size, ratio) | $dex |"
             echo "| shader cache: clustered / mobile / forward-plus-only | $fwd / $mob / $fwdonly |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Manual runs publish the debug APK as a release asset, so it can be
+      # Manual runs publish the APK as a release asset, so it can be
       # downloaded on a phone as one file instead of unzipping an artifact.
-      - name: Publish the debug APK as a release asset
+      - name: Publish the APK as a release asset
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           TAG=ci-android-latest
-          NOTES="Debug APK built from $GITHUB_SHA by run $GITHUB_RUN_ID."
+          NOTES="Release APK built from $GITHUB_SHA by run $GITHUB_RUN_ID, signed with $APK_SIGNER."
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
               --title "CI Android build (latest)" --notes "$NOTES"
