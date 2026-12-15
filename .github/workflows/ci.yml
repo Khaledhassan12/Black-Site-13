@@ -131,6 +131,8 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: write  # the manual-run step below publishes the APK as a release asset
     steps:
       - uses: actions/checkout@v7
 
@@ -195,6 +197,21 @@ jobs:
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "::warning::No Android upload key secrets: the release has no APK"
           fi
+
+      # Manual runs publish the debug APK as a release asset, so it can be
+      # downloaded on a phone as one file instead of unzipping an artifact.
+      - name: Publish the debug APK as a release asset
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=ci-android-latest
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "CI Android build (latest)" \
+              --notes "Debug APK built from $GITHUB_SHA by run $GITHUB_RUN_ID."
+          gh release upload "$TAG" build/android/ionfall.apk --clobber
 
       - name: Hand the release files on
         if: startsWith(github.ref, 'refs/tags/v') && hashFiles('dist/*') != ''
