@@ -4,14 +4,19 @@ extends RefCounted
 ## may only send HELLO (during auth), CMD, PING, PONG and LOADED; the server
 ## rejects anything else (PLAN §3.7 whitelist).
 
-const VERSION := 11
+## 12: the room's capacity is a setting; a build that predates it refuses a
+## bigger lobby instead of misreading it.
+const VERSION := 12
 const MAGIC := 0x464E4F49  ## "IONF"
 ## HELLO flags.
 const HELLO_SPECTATE := 1
 const DEFAULT_PORT := 47710
 ## Browser clients (WebSocket, TCP) when a native host also serves them (§3.20).
 const DEFAULT_WEB_PORT := 47711
-const MAX_PEERS := 16
+## The most peers one match can carry: the wire's bound, not a room size
+## (roster, lobby and beacon counts are u8; the EOS lobbies stop at 64,
+## net/online/eos_backend.gd). A host picks its room's capacity below this.
+const MAX_PEERS := 64
 
 enum Msg { CMD = 10, PING = 11, PONG = 12, SNAPSHOT = 13, WELCOME = 20, PHASE = 21, ROSTER = 22, EVENT = 23, LOADED = 24, NOTICE = 25, RESULTS = 26, LOADOUT = 27, LOBBY = 28, START = 29, TEAM_PICK = 30 }
 ## NOTICE codes: host lifecycle hints (PLAN §3.5.1, best effort).
@@ -28,7 +33,9 @@ const CMD_REDUNDANCY := 4
 const MAX_NAME_BYTES := 48
 ## Rows in a results message: everyone who played part of the match, so
 ## bots that gave way to joining players count too (more than MAX_PEERS).
-const MAX_RESULT_ROWS := 32
+## Twice MAX_PEERS: every human of a full room plus a row for each bot that
+## gave way, inside the message's u8 row count.
+const MAX_RESULT_ROWS := MAX_PEERS * 2
 
 
 enum Event { FIRE = 1, EXPLOSION = 2, HIT = 3, DEATH = 4, SPAWN = 5, PICKUP = 6, FLAG = 7, WAVE = 8 }
