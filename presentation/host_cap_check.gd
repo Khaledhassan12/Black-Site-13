@@ -183,9 +183,11 @@ static func save_cached(result: Dictionary) -> void:
 ## render scale changes what a frame costs, so the count has to be measured
 ## again.
 static func settings_key() -> String:
+	# The settings as the player set them, not the governor's step-downs: a
+	# step-down lasts one session and must not throw the measurement away.
 	return "%s|%d|%.2f|%s" % [str(Settings.get_value("video", "quality")),
-			int(Settings.get_value("video", "fps_cap")), float(Settings.video("render_scale")),
-			str(Settings.video("shadows"))]
+			int(Settings.get_value("video", "fps_cap")), float(Settings.get_value("video", "render_scale")),
+			str(Settings.get_value("video", "shadows"))]
 
 
 ## A measurement taken at `stored` still holds at `now` (both
