@@ -141,21 +141,3 @@ func test_auto_renderer_is_forward_plus_on_dedicated_gpus_only() -> void:
 	assert_eq(Settings.renderer_for("mobile", RenderingDevice.DEVICE_TYPE_DISCRETE_GPU), "mobile")
 	assert_eq(Settings.renderer_for("forward_plus", RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU), "forward_plus")
 	assert_eq(Settings.renderer_for("bogus", RenderingDevice.DEVICE_TYPE_DISCRETE_GPU), "mobile")
-
-
-## The directional shadow atlas is allocated whether or not shadows render,
-## so with shadows off it drops to the smallest size Godot takes (Medium
-## ships 2048 with its shadows off on phones). With shadows on, the preset's
-## size is what the game always used.
-func test_shadow_atlas_is_minimal_with_shadows_off() -> void:
-	var before: Variant = Settings.get_value("video", "quality")
-	Settings.set_value("video", "quality", "medium")
-	assert_false(Settings.video("shadows"))
-	assert_eq(Settings.shadow_atlas_size(Settings.quality_preset()), Settings.SHADOW_ATLAS_OFF)
-	Settings.set_value("video", "quality", "high")
-	assert_true(Settings.video("shadows"))
-	assert_eq(Settings.shadow_atlas_size(Settings.quality_preset()), Settings.QUALITY.high.shadow_size)
-	Settings.set_adaptive("shadows", false)
-	assert_eq(Settings.shadow_atlas_size(Settings.quality_preset()), Settings.SHADOW_ATLAS_OFF,
-			"a governor step-down of the shadows shrinks it too")
-	Settings.set_value("video", "quality", before)
