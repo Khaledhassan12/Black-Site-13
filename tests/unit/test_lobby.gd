@@ -109,8 +109,8 @@ func test_lobby_carries_the_bot_settings() -> void:
 	assert_eq(l.bots, 7)
 	assert_eq(l.bot_difficulty, 2)
 	assert_true(l.friendly_fire)
-	assert_true(Protocol.decode_lobby(Protocol.encode_lobby("foundry", GameMode.CTF, 10, 16, members, 16)).is_empty(),
-			"more bots than places is refused")
+	assert_true(Protocol.decode_lobby(Protocol.encode_lobby("foundry", GameMode.CTF, 10, 16, members,
+			Protocol.MAX_PEERS)).is_empty(), "more bots than places is refused")
 
 
 func test_bot_counts_stay_inside_the_host_cap() -> void:
