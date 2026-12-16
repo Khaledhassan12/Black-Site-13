@@ -32,6 +32,7 @@ DEV_DIRS = [
     "ui/diagnostics/",
     "tests/",
     "addons/gut/",
+    "addons/blacksite13_tools/",
     "tools/",
     "maps/lighting_test/",
 ]

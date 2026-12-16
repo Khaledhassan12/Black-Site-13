@@ -38,6 +38,12 @@ jobs:
 
       - uses: ./.github/actions/godot-project
 
+      - name: Write the build info
+        # Without this the exported web build has no res://build_info.json and
+        # the version stamp in the corner reads "1.0.3-dev (unknown)" to a
+        # player, which is exactly what the menu showed in the sweep images.
+        run: python3 tools/write_build_info.py --platform web --arch wasm32 --config release
+
       - name: Export the web build
         run: |
           set -euo pipefail
