@@ -56,6 +56,13 @@ jobs:
           echo "site for $TAG"
           mkdir -p dist/play dist/media
           sed -e "s/{{VERSION}}/$VERSION/g" -e "s/{{TAG}}/$TAG/g" site/index.html > dist/index.html
+          # The page names the APK, and the name a release actually carries is
+          # whatever the build produced: point the link at the real asset.
+          APK="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -m1 -- '-android-arm64.apk' || true)"
+          if [ -n "$APK" ]; then
+            sed -i "s/[a-z0-9_]*-$VERSION-android-arm64.apk/$APK/g" dist/index.html
+            echo "APK link: $APK"
+          fi
           cp site/icon-192.png site/sitemap.xml dist/
           cp site/google*.html dist/ 2>/dev/null || true
           cp docs/media/*.jpg dist/media/
