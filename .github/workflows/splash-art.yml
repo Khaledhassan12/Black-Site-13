@@ -1,0 +1,38 @@
+name: Splash art
+
+# Regenerates art/splash/boot_splash.png from the project's own vector marks
+# and display face (tools/make_boot_splash.py) and commits it back to the
+# branch it runs on. Run it after changing the mark, the wordmark, the studio
+# line or the background colour.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Install the image tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
+          python3 -m pip install --quiet pillow numpy
+      - name: Draw the splash
+        run: python3 tools/make_boot_splash.py
+      - name: Commit it
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/splash/boot_splash.png
+          if git diff --cached --quiet; then
+            echo "art/splash/boot_splash.png is already current"
+            exit 0
+          fi
+          git commit -m "Splash: redraw art/splash/boot_splash.png"
+          git push origin "HEAD:${{ github.ref_name }}"
