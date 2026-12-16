@@ -14,7 +14,7 @@ Phones and PCs play in the same match. One download, and it keeps itself up to d
 <img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions">
 <img src="https://img.shields.io/badge/MIT-007EC6?style=for-the-badge" alt="MIT">
 
-[Releases](https://github.com/Khaledhassan12/IONFALL/releases) · [Project plan](PLAN.md) · [Server guide](docs/server.md) · [Design decisions](docs/decisions/) · [Report an issue](https://github.com/Khaledhassan12/IONFALL/issues)
+[Releases](https://github.com/Khaledhassan12/Black-Site-13/releases) · [Project plan](PLAN.md) · [Server guide](docs/server.md) · [Design decisions](docs/decisions/) · [Report an issue](https://github.com/Khaledhassan12/Black-Site-13/issues)
 
 <img src="docs/media/match.jpg" width="720" alt="A match on Meridian Station">
 
@@ -127,7 +127,7 @@ flowchart TB
 ## Project structure
 
 ```text
-IONFALL/
+Black-Site-13/
 ├── core/         autoloads: settings, profile, logging,
 │                 updater, colour engine, build info
 ├── sim/          the simulation: fixed-step, no rendering
@@ -153,7 +153,7 @@ IONFALL/
 
 ## Get started
 
-1. **Install it.** Download the APK from [Releases](https://github.com/Khaledhassan12/IONFALL/releases) on the phone and open it. Android will ask you to allow installs from your browser or file manager.
+1. **Install it.** Download the APK from [Releases](https://github.com/Khaledhassan12/Black-Site-13/releases) on the phone and open it. Android will ask you to allow installs from your browser or file manager.
 2. **Play on your own.** *Single Player*, pick a map and a bot difficulty, and start.
 3. **Play with someone.** One of you taps *Host Game*; on the same network the others find it under *Join Game*. For the internet, the host shares the six-letter code the lobby gives them.
 
@@ -227,8 +227,8 @@ before cloning:
 
 ```bash
 git lfs install
-git clone https://github.com/Khaledhassan12/IONFALL.git
-cd IONFALL
+git clone https://github.com/Khaledhassan12/Black-Site-13.git
+cd Black-Site-13
 godot --headless --import                                                 # import assets
 godot --headless -s addons/gut/gut_cmdln.gd -gconfig=.gutconfig.json       # unit tests
 godot                                                                     # open the editor
@@ -253,7 +253,7 @@ Internet play needs your own Epic Online Services credentials in
 
 **Khaled Hassan** · [@Khaledhassan12](https://github.com/Khaledhassan12) · Android developer.
 
-Ideas, bug reports and questions are welcome in [Issues](https://github.com/Khaledhassan12/IONFALL/issues).
+Ideas, bug reports and questions are welcome in [Issues](https://github.com/Khaledhassan12/Black-Site-13/issues).
 
 ## Licence
 

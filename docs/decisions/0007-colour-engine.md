@@ -145,10 +145,13 @@ Three names in the project are not the game's, and each one is deliberate:
   cannot change without a new key, and no installed copy could take a build
   from a new key as an update. It stays until the app moves to Play App
   Signing.
-- the GitHub repository is still named `IONFALL`. Renaming it is a repository
-  setting rather than a file, and the updater's repository constant, the
-  release URLs and the Pages address follow it; until it is renamed, those
-  URLs keep the old name.
+- the repository was renamed to `Black-Site-13` on 16 Dec 2026. The updater's
+  repository constant, the release URLs and the Pages address moved with it,
+  and GitHub redirects the old ones. The fork line on the repository page still
+  reads "forked from Lunavael-Studios/IONFALL", which is the upstream project's
+  name and not ours to change. `UpdateLogic.ASSET_PREFIXES` keeps `ionfall-`
+  beside `blacksite13-` on purpose: a 1.0.3 install looks for that prefix, and
+  the v1.0.4 release still carries it.
 
 Everything inside the repository says `blacksite13`: the file paths, the
 package directories, the class names, the native library, the deep-link

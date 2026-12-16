@@ -50,6 +50,17 @@ func test_a_file_named_the_old_way_is_still_recognised() -> void:
 	assert_eq(UpdateLogic.asset_for(release, "android").name, "ionfall-1.0.4-android-arm64.apk")
 
 
+func test_a_file_under_the_old_repository_name_is_recognised() -> void:
+	# GitHub answers an API call on the pre-rename path by returning asset URLs
+	# under the new name, so a build shipped as 1.0.4 compares the new URL
+	# against the old prefix. Both have to count as ours.
+	var base := "https://github.com/Khaledhassan12/IONFALL/releases/download/v1.0.5/"
+	var release := {"tag_name": "v1.0.5", "assets": [
+		{"name": "blacksite13-1.0.5-android-arm64.apk", "browser_download_url": base + "blacksite13-1.0.5-android-arm64.apk", "size": 7},
+	]}
+	assert_eq(UpdateLogic.asset_for(release, "android").name, "blacksite13-1.0.5-android-arm64.apk")
+
+
 func test_checksum_lookup() -> void:
 	var sums := "aa11  ./blacksite13-0.9.7-linux.zip\nBB22  ./blacksite13-0.9.7-windows.zip\ncc33 *blacksite13-0.9.7-android-arm64.apk\n"
 	assert_eq(UpdateLogic.expected_sha256(sums, "blacksite13-0.9.7-linux.zip"), "aa11")

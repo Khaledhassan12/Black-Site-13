@@ -11,10 +11,20 @@ extends RefCounted
 ## replace a running game's files, so a script waits for the game to exit,
 ## copies them and starts it again.
 
-const REPO := "Khaledhassan12/IONFALL"
+const REPO := "Khaledhassan12/Black-Site-13"
 const LATEST_URL := "https://api.github.com/repos/%s/releases/latest" % REPO
 ## Only files from this repository's releases are downloaded.
+##
+## Two paths, because the repository was renamed from `IONFALL` to
+## `Black-Site-13` on 16 Dec 2026 and GitHub answers an API call on the old
+## path by returning asset URLs under the new one. A build shipped before the
+## rename compares against the old path, so both have to be accepted or a
+## 1.0.4 install is offered an update it then refuses to download.
 const DOWNLOAD_PREFIX := "https://github.com/%s/releases/download/" % REPO
+const DOWNLOAD_PREFIXES := [
+	"https://github.com/Khaledhassan12/Black-Site-13/releases/download/",
+	"https://github.com/Khaledhassan12/IONFALL/releases/download/",
+]
 const STAGE_DIR := ".update"
 const READY := "ready"  ## unpacked and verified, waiting to be installed
 const VERSION_FILE := ".version"  ## in READY: the version it holds
@@ -81,16 +91,25 @@ static func asset_for(release: Dictionary, platform: String) -> Dictionary:
 		for prefix: String in ASSET_PREFIXES:
 			if name.begins_with(prefix):
 				ours = true
-		if ours and name.ends_with(suffix) and url.begins_with(DOWNLOAD_PREFIX):
+		if ours and name.ends_with(suffix) and _from_our_releases(url):
 			return {"name": name, "url": url, "size": int(a.get("size", 0))}
 	return {}
+
+
+## Whether `url` is a download from this repository's releases, under either
+## of its names.
+static func _from_our_releases(url: String) -> bool:
+	for prefix: String in DOWNLOAD_PREFIXES:
+		if url.begins_with(prefix):
+			return true
+	return false
 
 
 ## The SHA256SUMS file's URL in `release`, "" if none.
 static func sums_url(release: Dictionary) -> String:
 	for a: Dictionary in release.get("assets", []):
 		var url := str(a.get("browser_download_url", ""))
-		if a.get("name", "") == "SHA256SUMS" and url.begins_with(DOWNLOAD_PREFIX):
+		if a.get("name", "") == "SHA256SUMS" and _from_our_releases(url):
 			return url
 	return ""
 
