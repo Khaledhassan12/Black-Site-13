@@ -22,6 +22,12 @@ Online PC hosts stay at 8 (`PC_ONLINE_HOST_CAP`): 16 players through the EOS
 relays hasn't been measured (upstream from the host is about 600 B × 30 Hz
 per client). The phone host stays at 4 until its own test (PLAN §3.5.1).
 
+*(2026-12-15: these caps became the setting `profile/host_cap`,
+`docs/decisions/0006-host-capacity-setting.md`. The numbers here are now the
+guidance for picking a room's size, not limits in code: a desktop host starts
+at 8 and a phone at the 4 measured in `m4.md`, and the player raises the
+number in Settings up to 64.)*
+
 Found on the way:
 
 - **Results with more than 16 participants broke the match end.** Bots that
