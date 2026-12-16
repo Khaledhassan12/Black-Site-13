@@ -326,6 +326,14 @@ jobs:
               --title "CI Android build (latest)" --notes "$NOTES"
           # Every publish names the build it ships, not only the first one.
           gh release edit "$TAG" --notes "$NOTES"
+          # One asset, the current name. --clobber replaces an asset of the same
+          # name and nothing else, so a rename used to leave the old file on the
+          # release: anyone holding that link kept downloading a stale build and
+          # had no way to know. Drop anything that is not this build's name.
+          for old in $(gh release view "$TAG" --json assets -q '.assets[].name' | grep -vx 'blacksite13.apk' || true); do
+            echo "removing stale asset $old"
+            gh release delete-asset "$TAG" "$old" --yes
+          done
           gh release upload "$TAG" build/android/blacksite13.apk --clobber
 
       - name: Hand the release files on
