@@ -8,11 +8,11 @@
 
 Phones and PCs play in the same match. One download, and it keeps itself up to date.
 
-<img src="https://img.shields.io/badge/Godot_4.7-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.7">
-<img src="https://img.shields.io/badge/GDScript-355570?style=for-the-badge&logo=godotengine&logoColor=white" alt="GDScript">
-<img src="https://img.shields.io/badge/Android_10+-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+">
-<img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions">
-<img src="https://img.shields.io/badge/MIT-007EC6?style=for-the-badge" alt="MIT">
+<img src="docs/media/icons/badge-godot-4-7.png" height="28" alt="Godot 4.7">
+<img src="docs/media/icons/badge-gdscript.png" height="28" alt="GDScript">
+<img src="docs/media/icons/badge-android-10-plus.png" height="28" alt="Android 10+">
+<img src="docs/media/icons/badge-github-actions.png" height="28" alt="GitHub Actions">
+<img src="docs/media/icons/badge-mit.png" height="28" alt="MIT">
 
 [Releases](https://github.com/Khaledhassan12/Black-Site-13/releases) · [Project plan](PLAN.md) · [Server guide](docs/server.md) · [Design decisions](docs/decisions/) · [Report an issue](https://github.com/Khaledhassan12/Black-Site-13/issues)
 
@@ -47,16 +47,16 @@ Phones and PCs play in the same match. One download, and it keeps itself up to d
 
 ## Tech stack
 
-| | Tool | Used for |
-| --- | --- | --- |
-| <img src="https://cdn.simpleicons.org/godotengine" width="22"> | **Godot 4.7.2-stable** | The engine: rendering, input, export to Android and desktop |
-| <img src="https://cdn.simpleicons.org/godotengine" width="22"> | **GDScript** | The game: simulation, networking, UI |
-| <img src="https://cdn.simpleicons.org/cplusplus" width="22"> | **C++ (GDExtension)** | The hitbox rewind extension, with a GDScript path that gives the same hits |
-| <img src="https://cdn.simpleicons.org/android" width="22"> | **Android SDK + NDK** | The release build, its signing and its 16 KB page checks |
-| <img src="https://cdn.simpleicons.org/epicgames" width="22"> | **Epic Online Services** | Internet play: relays and invite codes, no port forwarding |
-| <img src="https://cdn.simpleicons.org/python" width="22"> | **Python** | Build tooling: layer and colour checks, texture limits, store art |
-| <img src="https://cdn.simpleicons.org/githubactions" width="22"> | **GitHub Actions** | Tests, the APK and the releases |
-| <img src="https://cdn.simpleicons.org/git" width="22"> | **Git + Git LFS** | Source, and the art that is too big for plain git |
+| Tool | Used for |
+| --- | --- |
+| <img src="docs/media/icons/icon-godot.png" width="22" height="22"> **Godot 4.7.2-stable** | The engine: rendering, input, export to Android and desktop |
+| <img src="docs/media/icons/icon-godot.png" width="22" height="22"> **GDScript** | The game: simulation, networking, UI |
+| <img src="docs/media/icons/icon-cplusplus.png" width="22" height="22"> **C++ (GDExtension)** | The hitbox rewind extension, with a GDScript path that gives the same hits |
+| <img src="docs/media/icons/icon-android.png" width="22" height="22"> **Android SDK + NDK** | The release build, its signing and its 16 KB page checks |
+| <img src="docs/media/icons/icon-epicgames.png" width="22" height="22"> **Epic Online Services** | Internet play: relays and invite codes, no port forwarding |
+| <img src="docs/media/icons/icon-python.png" width="22" height="22"> **Python** | Build tooling: layer and colour checks, texture limits, store art |
+| <img src="docs/media/icons/icon-githubactions.png" width="22" height="22"> **GitHub Actions** | Tests, the APK and the releases |
+| <img src="docs/media/icons/icon-git.png" width="22" height="22"> **Git + Git LFS** | Source, and the art that is too big for plain git |
 
 ## Architecture
 
@@ -66,36 +66,11 @@ The game is a client and a server in one binary. The server owns the simulation
 and steps it at a fixed 60 Hz; clients predict their own movement and are
 corrected when the server disagrees.
 
-```mermaid
-flowchart TB
-    subgraph host["Host: phone or PC"]
-        direction TB
-        sim["Server simulation, 60 Hz"]
-        snap["Snapshots, 30 Hz"]
-        sim --> snap
-    end
-    subgraph client["Every player, the host included"]
-        direction TB
-        input["Input"] --> pred["Client prediction"]
-        pred --> render["Rendering and audio"]
-    end
-    snap -- "UDP" --> pred
-    input -- "UDP" --> sim
-```
+<img src="docs/media/diagrams/architecture-match.png" width="322" alt="How a match runs: the host simulates at 60 Hz and sends snapshots, every client predicts and renders">
 
 ### Layers
 
-```mermaid
-flowchart TB
-    ui["ui: menus, HUD, overlays"]
-    pres["presentation: visuals, audio, input"]
-    game["modes, bots, server"]
-    net["net: transports, snapshots, discovery"]
-    sim["sim: the tick-driven simulation"]
-    core["core: settings, profile, logging, updater"]
-    ui --> pres --> game --> net --> sim
-    core -.-> ui
-```
+<img src="docs/media/diagrams/architecture-layers.png" width="354" alt="Layers: ui, presentation, game, net and sim, with core underneath">
 
 `sim/`, `net/`, `modes/` and `bots/` must never reference presentation code, so
 the server can run headless and the simulation stays testable on its own.
@@ -103,26 +78,11 @@ the server can run headless and the simulation stays testable on its own.
 
 ### What happens in a match
 
-```mermaid
-flowchart TB
-    a["Home: Single Player, Host Game, Join Game"] --> b["Lobby: the host picks map, mode and length"]
-    b --> c["Everyone loads the map"]
-    c --> d["The match runs on the server's clock"]
-    d --> e["Results, XP and unlocks saved to the profile"]
-    e --> b
-```
+<img src="docs/media/diagrams/match-flow.png" width="354" alt="What happens in a match: home, lobby, load, play, results, back to the lobby">
 
 ### The updater
 
-```mermaid
-flowchart TB
-    s["Game starts"] --> q["Ask GitHub for the latest release"]
-    q --> n{"Newer than this build?"}
-    n -- "no" --> play["Play"]
-    n -- "yes" --> ask["Offer the download"]
-    ask --> dl["Download, check the SHA-256"]
-    dl --> inst["Install: Android opens the APK"]
-```
+<img src="docs/media/diagrams/updater.png" width="358" alt="The updater: ask GitHub for the latest release, offer the download, check the SHA-256, install">
 
 ## Project structure
 

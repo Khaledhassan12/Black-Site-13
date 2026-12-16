@@ -1,0 +1,9 @@
+%% Rendered to updater.png with @mermaid-js/mermaid-cli, theme neutral,
+%% fontSize 18px, flowchart.wrappingWidth 270, scale 2, white background.
+flowchart TB
+    s["Game starts"] --> q["Ask GitHub for the latest release"]
+    q --> n{"Newer than this build?"}
+    n -- "no" --> play["Play"]
+    n -- "yes" --> ask["Offer the download"]
+    ask --> dl["Download, check the SHA-256"]
+    dl --> inst["Install: Android opens the APK"]

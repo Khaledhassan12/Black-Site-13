@@ -1,0 +1,16 @@
+%% Rendered to architecture-match.png with @mermaid-js/mermaid-cli, theme neutral,
+%% fontSize 18px, flowchart.wrappingWidth 320, scale 2, white background.
+flowchart TB
+    subgraph host["Host: phone or PC"]
+        direction TB
+        sim["Server simulation, 60 Hz"]
+        snap["Snapshots, 30 Hz"]
+        sim --> snap
+    end
+    subgraph client["Every player, the host included"]
+        direction TB
+        input["Input"] --> pred["Client prediction"]
+        pred --> render["Rendering and audio"]
+    end
+    snap -- "UDP" --> pred
+    input -- "UDP" --> sim

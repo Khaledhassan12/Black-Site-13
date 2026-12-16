@@ -1,0 +1,8 @@
+%% Rendered to match-flow.png with @mermaid-js/mermaid-cli, theme neutral,
+%% fontSize 18px, flowchart.wrappingWidth 230, scale 2, white background.
+flowchart TB
+    a["Home: Single Player, Host Game, Join Game"] --> b["Lobby: the host picks map, mode and length"]
+    b --> c["Everyone loads the map"]
+    c --> d["The match runs on the server's clock"]
+    d --> e["Results, XP and unlocks saved to the profile"]
+    e --> b
