@@ -126,9 +126,54 @@ func _palettes() -> Array[Palette]:
 		for dark: bool in [false, true]:
 			out.append(ThemeCatalogue.system_palette({"source": "accent", "dark": dark,
 					"tones": SystemColors.ramps(seed)}))
+	for report: Dictionary in _android_reports():
+		out.append(ThemeCatalogue.system_palette(report))
 	for report: Dictionary in _hostile_reports():
 		out.append(ThemeCatalogue.system_palette(report))
 	return out
+
+
+## The set the phone actually publishes. Android's `system_neutral1_*` and
+## `system_accent1_*` resources run 0, 10, 50, 100, 200 … 1000, ten times the
+## scale the roles are written in. 1.0.3 read them as if they were 0..100 and
+## every Follow System role collapsed onto one dark tone on his phone, which is
+## the flat wash in his screenshots. These reports are the fixture that makes
+## that failure a test failure.
+const ANDROID_TONES := [0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
+
+
+func _android_reports() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for dark: bool in [false, true]:
+		var tones := {}
+		for tone: int in ANDROID_TONES:
+			var l := tone / 1000.0
+			tones["neutral1_%d" % tone] = Tonal.oklch(l, 0.004, 260.0)
+			tones["neutral2_%d" % tone] = Tonal.oklch(l, 0.006, 260.0)
+			tones["accent1_%d" % tone] = Tonal.oklch(l, 0.13, 85.0)
+			tones["accent2_%d" % tone] = Tonal.oklch(l, 0.07, 200.0)
+			tones["accent3_%d" % tone] = Tonal.oklch(l, 0.07, 320.0)
+		out.append({"source": "wallpaper", "dark": dark, "tones": tones})
+	return out
+
+
+## A light surface asked for at Material tone 96 must come back near white, and
+## body text at tone 10 near black, on the phone's own ramp. This is the check
+## 1.0.3 would have failed on his device.
+func test_the_device_ramp_is_read_in_its_own_scale() -> void:
+	var tones: Dictionary = _android_reports()[0]["tones"]
+	var surface := ThemeCatalogue.tone_of(tones, "neutral1", 96.0)
+	var ink := ThemeCatalogue.tone_of(tones, "neutral1", 10.0)
+	assert_gt(surface.get_luminance(), 0.7,
+			"a light surface at tone 96 must be near white, got %s" % surface)
+	assert_lt(ink.get_luminance(), 0.2,
+			"body text at tone 10 must be near black, got %s" % ink)
+	var dark_surface := ThemeCatalogue.tone_of(tones, "neutral1", 12.0)
+	var dark_ink := ThemeCatalogue.tone_of(tones, "neutral1", 92.0)
+	assert_lt(dark_surface.get_luminance(), 0.2,
+			"a dark surface at tone 12 must be near black, got %s" % dark_surface)
+	assert_gt(dark_ink.get_luminance(), 0.7,
+			"text on a dark surface at tone 92 must be near white, got %s" % dark_ink)
 
 
 ## Reports a device can produce that our own ramps() never does.

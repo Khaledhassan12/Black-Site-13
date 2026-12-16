@@ -203,23 +203,59 @@ static func on_fill(fill: Color) -> Color:
 ## Tone `tone` of `group` in a platform palette. Android publishes every tenth
 ## tone, so Material 3's in-between surface tones are interpolated in OKLab
 ## between the two the platform does give, which keeps the hue of its ramp.
+## One tone of a group, in the Material 0..100 scale the roles above are written
+## in.
+##
+## The phone does not publish that scale. Android's `system_neutral1_*`
+## resources run 0, 10, 50, 100, 200 … 1000, where 500 is Material's 50 and
+## 1000 is white; the ramps built on a desktop run 0..100. So the scale is read
+## off the keys themselves and the request is converted, and the two tones
+## blended are the ones the ramp actually has.
+##
+## 1.0.3 searched ±10 from the requested tone instead, so on his phone tone 96
+## found the 0 and 100 keys of a 0..1000 ramp and came back 96% of the way from
+## black to near-black: every role landed on one dark tone and Follow System
+## collapsed. A group with no tones at all is a bug, not a colour, so it is
+## reported rather than quietly greyed.
 static func tone_of(tones: Dictionary, group: String, tone: float, alpha := 1.0) -> Color:
-	var exact := "%s_%d" % [group, roundi(tone)]
-	if tones.has(exact):
-		return Color(tones[exact], alpha)
-	# Android's ramps are 0, 10, 50, 100, 200, … so the two tones to blend
-	# between are the nearest ones it actually has, not tone ± 10.
-	var lower := floorf(tone / 10.0) * 10.0
-	var upper := ceilf(tone / 10.0) * 10.0
-	for _i in 11:
-		if tones.has("%s_%d" % [group, roundi(lower)]):
+	var keys := _tones_of(tones, group)
+	if keys.is_empty():
+		# A device that omits a whole group is a device quirk, not a crash: fall
+		# back along the same ramp family so the theme still follows something,
+		# and say so once in the log. Going grey here is what 1.0.3 did.
+		for other: String in ["neutral2", "accent1", "accent2"]:
+			if other == group:
+				continue
+			keys = _tones_of(tones, other)
+			if not keys.is_empty():
+				Log.w("theme", "the system report has no %s tones; using %s" % [group, other])
+				group = other
+				break
+	if keys.is_empty():
+		Log.e("theme", "the system report has no tones at all; Follow System cannot follow it")
+		return Color.MAGENTA if OS.is_debug_build() else Color.GRAY
+	var scale := 10.0 if float(keys[keys.size() - 1]) > 100.0 else 1.0
+	var want := tone * scale
+	var lo: float = keys[0]
+	var hi: float = keys[keys.size() - 1]
+	for key: float in keys:
+		if key <= want:
+			lo = key
+		if key >= want:
+			hi = key
 			break
-		lower -= 10.0
-	for _i in 11:
-		if tones.has("%s_%d" % [group, roundi(upper)]):
-			break
-		upper += 10.0
-	var a: Color = tones.get("%s_%d" % [group, roundi(lower)], Color.GRAY)
-	var b: Color = tones.get("%s_%d" % [group, roundi(upper)], a)
-	var t := (tone - lower) / maxf(upper - lower, 1.0)
+	var a: Color = tones["%s_%d" % [group, roundi(lo)]]
+	var b: Color = tones["%s_%d" % [group, roundi(hi)]]
+	var t := (want - lo) / maxf(hi - lo, 1.0)
 	return Color(Tonal.blend(a, b, t), alpha)
+
+
+## The tones a group actually published, ascending.
+static func _tones_of(tones: Dictionary, group: String) -> Array:
+	var out: Array = []
+	var prefix := group + "_"
+	for key: String in tones:
+		if key.begins_with(prefix):
+			out.append(float(key.substr(prefix.length()).to_int()))
+	out.sort()
+	return out
