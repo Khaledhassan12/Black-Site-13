@@ -17,7 +17,7 @@
 | Platforms | Android, Linux, Windows; cross-play in the same LAN match. A **web browser client** is a post-v1.0 target; the architecture is designed to keep it feasible, subject to a transport prototype (§3.20). **v1.0 does not depend on browser support** |
 | Single-player | Bot matches on the multiplayer maps/modes |
 | Modes | FFA (internal MVP) → TDM (v1.0) → CTF, Co-op Waves (post-v1.0) |
-| Hosting | **Listen host**: the room's capacity is a setting, **8 combatants by default with the host counted**, the player raising it up to 64 (`profile/host_cap`, `docs/decisions/0006-host-capacity-setting.md`); the per-device measurements are `docs/perf/host-caps.md` (PC, 16 on LAN) and `docs/perf/m4.md` (phone, 4). **Dedicated server**: the desktop game run headless with `--server` (no separate download since 0.9.2), up to 16 combatants by default and 64 with `--max-combatants`. "Combatants" counts humans + bots |
+| Hosting | **Listen host**: the room's capacity is a setting, **8 combatants by default with the host counted on a desktop and 4 on a phone** (the cap the phone's own host test carried), the player raising it up to 64 (`profile/host_cap`, `docs/decisions/0006-host-capacity-setting.md`); the per-device measurements are `docs/perf/host-caps.md` (PC, 16 on LAN) and `docs/perf/m4.md` (phone, 4). **Dedicated server**: the desktop game run headless with `--server` (no separate download since 0.9.2), up to 16 combatants by default and 64 with `--max-combatants`. "Combatants" counts humans + bots |
 | Simulation | Authoritative **forward-simulated server** (the server never rolls back the world) + client prediction for the local player (§3.3). Changing this needs a formal architecture revision |
 | Movement | Sprint, slide, double-jump, mantle (wall-run was dropped in revision 5). No portals/abilities. **Players block each other** (added after 0.9.1, §3.2: the server pushes overlapping players apart; clients predict it against the players they see) |
 | Health | Shield + health, both regenerate (§2.2) |
@@ -305,7 +305,7 @@ LOBBY ──start──▶ LOADING ──all acked / 30 s timeout──▶ COUNT
 ### 3.5 Hosting
 #### 3.5.1 Listen host
 - "Host Game" from the menu. Single-player bot matches are a listen host with networking disabled
-- **Capacity**: the room admits **`profile/host_cap` combatants, 8 by default, the host counted**, and the player raises it in Settings up to `Protocol.MAX_PEERS` (64). The per-device numbers below are what each platform was measured to carry: they are the guidance for picking the number, not a limit in code
+- **Capacity**: the room admits **`profile/host_cap` combatants, 8 by default on a desktop and 4 on a phone, the host counted**, and the player raises it in Settings up to `Protocol.MAX_PEERS` (64). The per-device numbers below are what each platform was measured to carry: they are the guidance for picking the number, not a limit in code
 - **PC host**: **16 combatants on LAN** (`docs/perf/host-caps.md`: 21 minutes at 60 fps on the Iris Xe laptop on Medium, tick p99 ≤ 5.6 ms), **8 online** until 16 is measured through the EOS relays
 - **Phone host**: **4 combatants on the Mi 11X** *(provisional: the 8-combatant host test in `docs/perf/m4.md` failed, so 8 is the shipped default and a struggling phone drops back to 4)*
 - **Lifecycle** (Android, and later browser tabs). The OS can suspend or kill the app without notice, so these are **best-effort** behaviors, not guarantees:
