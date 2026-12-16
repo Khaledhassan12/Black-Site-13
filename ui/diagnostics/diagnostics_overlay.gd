@@ -11,6 +11,11 @@ var _log_status: String = ""
 
 
 func _ready() -> void:
+	# Developer only: Diagnostics refuses to instantiate this scene in a release
+	# install, and this second gate means the scene alone can never ship the
+	# buttons either (a stray preload, a test, a scene edit).
+	if not Diagnostics.overlay_allowed:
+		return
 	# Cross-platform determinism check (PLAN §3.2): results go to the log
 	# (`adb logcat -s godot` on Android) and are summarized here.
 	var button := Button.new()

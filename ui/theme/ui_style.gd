@@ -134,14 +134,14 @@ func menu_overlay(column_width: float = 440.0) -> Array:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
-	dim.color = Color(palette.bg, 0.45)
+	dim.color = Color(palette.scrim, palette.scrim.a)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
 	var shade := TextureRect.new()
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.45, 0.8])
-	g.colors = PackedColorArray([Color(palette.bg, 0.95), Color(palette.bg, 0.7), Color(palette.bg, 0.0)])
+	g.colors = PackedColorArray([Color(palette.scrim, 0.95), Color(palette.scrim, 0.7), Color(palette.scrim, 0.0)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.width = 256
@@ -244,7 +244,7 @@ func build() -> Theme:
 	_variation(t, "BadgeLabel", "Label")
 	t.set_font("font", "BadgeLabel", font_display_bold)
 	t.set_font_size("font_size", "BadgeLabel", 34)
-	t.set_color("font_color", "BadgeLabel", palette.bg)
+	t.set_color("font_color", "BadgeLabel", palette.on_accent)
 	t.set_stylebox("normal", "BadgeLabel", box(palette.accent, palette.on_accent, 0, SKEW, 10, 2))
 	_variation(t, "HeaderLabel", "Label")
 	t.set_font("font", "HeaderLabel", font_display_bold)

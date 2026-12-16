@@ -30,6 +30,10 @@ var deep := Color.BLACK  ## a sunken surface: plates, fields, disabled
 var panel := Color(0.0, 0.0, 0.0, 0.9)  ## cards and panels
 var panel_light := Color(0.0, 0.0, 0.0, 0.92)  ## a raised card
 var overlay := Color(0.0, 0.0, 0.0, 0.45)  ## the dim a menu puts over the world
+## The veil a menu lays over the scene. Always darker than the theme: in a light
+## theme `bg` is white, and dimming with it turned every menu into a white wash
+## (1.0.3, found on a phone in Follow System on a light wallpaper).
+var scrim := Color(0.0, 0.0, 0.0, 0.45)
 # Lines and accents
 var line := Color(1.0, 1.0, 1.0, 0.22)
 var accent := Color.WHITE  ## fills, borders, glows
@@ -82,14 +86,65 @@ func contrast(a: String, b: String) -> float:
 ## through this, so a team keeps its identity in every theme; the 3D world
 ## keeps the raw colour, where the lighting is the theme.
 func legible(color: Color, floor := TEXT_FLOOR) -> Color:
-	var surface := flattened("panel")
+	return readable_on(color, flattened("panel"), floor)
+
+
+## `color` made readable on `surface` (an already-composited colour): its
+## lightness moves away from the surface, hue and chroma kept, until it clears
+## `floor`. This is what makes a palette safe whatever ramp it was built from.
+static func readable_on(color: Color, surface: Color, floor := TEXT_FLOOR) -> Color:
 	if Tonal.contrast(color, surface) >= floor:
 		return color
 	var away := 1.0 if Tonal.lightness(surface) < 0.5 else -1.0
 	var l := Tonal.lightness(color)
-	for _i in 20:
-		l = clampf(l + away * 0.03, 0.0, 1.0)
+	for _i in 24:
+		l = clampf(l + away * 0.04, 0.0, 1.0)
 		var probe := Tonal.tone(color, l)
 		if Tonal.contrast(probe, surface) >= floor:
 			return probe
 	return Color.WHITE if away > 0.0 else Color.BLACK
+
+
+## Makes the palette safe to draw on, whatever it was built from. The floors
+## are the ones tests/unit/test_theme_contrast.gd asserts, applied here rather
+## than trusted: a platform ramp with an odd shape used to pass the test (which
+## only ever fed it ramps of our own making) and still ship an unreadable
+## screen. Every label is stepped until it reads on each surface a screen
+## actually uses, text on an accent fill reads too, and the menu scrim is
+## forced dark so a light theme dims the scene instead of whitening it.
+func repair() -> void:
+	# Surfaces first: the text floors are measured against them, so moving a
+	# surface after the labels are fixed would undo the fix. The first run of
+	# the new test failed on exactly that (4.19:1 against a panel that had
+	# moved one step after the label was stepped).
+	_separate_surfaces()
+	var surfaces: Array[Color] = [flattened("panel"), flattened("panel_light"), flattened("deep")]
+	for role: String in TEXT_ROLES:
+		var c: Color = get(role)
+		for surface: Color in surfaces:
+			c = readable_on(c, surface)
+		set(role, c)
+	on_accent = readable_on(on_accent, accent)
+	if Tonal.lightness(Tonal.over(scrim, bg)) > 0.4:
+		scrim = Color(Tonal.oklch(0.10, Tonal.chroma(accent) * 0.4, Tonal.hue(accent)), 0.72)
+	if Tonal.lightness(Tonal.over(scrim, bg)) > 0.4:
+		scrim = Color(0.0, 0.0, 0.0, 0.72)
+
+
+## Pushes the surfaces apart until a card reads on the page and the page reads
+## under the card. A flat ramp hands back one tone for every surface, which is
+## how "white cards on a white page" ships; the ladder is a guarantee here, not
+## something the ramp is trusted to provide.
+func _separate_surfaces() -> void:
+	var bg_l := Tonal.lightness(flattened("bg"))
+	var away := -1.0 if bg_l > 0.5 else 1.0
+	for step: Array in [["panel", "bg", 0.025], ["panel_light", "panel", 0.015], ["deep", "bg", 0.06]]:
+		var role: String = step[0]
+		var anchor: String = step[1]
+		var want: float = step[2]
+		for _i in 14:
+			var anchor_l := Tonal.lightness(flattened(anchor))
+			if absf(Tonal.lightness(flattened(role)) - anchor_l) >= want:
+				break
+			var raw: Color = get(role)
+			set(role, Color(Tonal.tone(raw, clampf(Tonal.lightness(raw) + away * 0.02, 0.0, 1.0)), raw.a))

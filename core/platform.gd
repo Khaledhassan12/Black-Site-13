@@ -122,6 +122,15 @@ func is_mobile() -> bool:
 	return OS.has_feature("mobile")
 
 
+## Developer tools: the diagnostics overlay with its buttons, and the automated
+## capture arguments. An editor run, a debug build, or `--diagnostics` on the
+## command line, nothing else. A release install shows none of it, and nothing
+## that happens in a match can turn it on: 1.0.3 shipped the overlay because a
+## three-finger touch toggled it, which a player does by accident.
+func has_dev_tools() -> bool:
+	return OS.has_feature("editor") or OS.is_debug_build() or user_args.has("--diagnostics")
+
+
 ## "Android M2012K11AG", "Linux GenericDevice", …: a device label for
 ## services that ask for one (EOS device IDs).
 func device_model() -> String:

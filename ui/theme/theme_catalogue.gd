@@ -85,6 +85,7 @@ static func palette(mode: String, accent: String) -> Palette:
 		p.set(role, spec["roles"][role])
 	if spec.has("ink"):
 		p.accent_ink = spec["ink"]
+	p.repair()
 	return p
 
 
@@ -127,7 +128,9 @@ static func system_palette(report: Dictionary) -> Palette:
 	p.on_accent = tone_of(tones, "accent1", 20.0 if dark else 100.0)
 	p.secondary = tone_of(tones, "accent2", 80.0 if dark else 40.0)
 	p.overlay = Color(p.bg, 0.45)
+	p.scrim = Color(tone_of(tones, "neutral1", 6.0 if dark else 10.0), 0.5 if dark else 0.72)
 	p.glow = [p.accent, p.secondary, p.good, p.accent_deep]
+	p.repair()
 	return p
 
 
@@ -149,7 +152,10 @@ static func derive(id: String, accent_id: String, bg: Color, accent: Color, dark
 	p.panel = Color(Tonal.oklch(base_l + (0.055 if dark else -0.035), chroma, hue), 0.9)
 	p.panel_light = Color(Tonal.oklch(base_l + (0.11 if dark else -0.02), chroma, hue), 0.92)
 	p.overlay = Color(bg, 0.45)
-	p.line = Color(accent, 0.22)
+	# A hairline on white needs a neutral, not the accent at low alpha: the
+	# accent at 0.22 was invisible on a light surface, so cards lost their edge.
+	p.scrim = Color(Tonal.oklch(0.12 if not dark else 0.03, chroma, hue), 0.72 if not dark else 0.45)
+	p.line = Color(accent, 0.22) if dark else Color(Tonal.oklch(0.55, chroma * 2.0, hue), 0.5)
 	p.accent = accent
 	p.accent_deep = Tonal.tone(accent, Tonal.lightness(accent) - 0.12)
 	p.accent_ink = ink_on(accent, p.panel, bg, Palette.TEXT_FLOOR)

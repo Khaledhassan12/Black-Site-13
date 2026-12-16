@@ -3,7 +3,14 @@ extends Node
 ##
 ## Toggle the overlay with F3 on desktop or a three-finger tap on touch.
 
-const OVERLAY_SCENE := preload("res://ui/diagnostics/diagnostics_overlay.tscn")
+## The overlay lives in ui/diagnostics, which every shipping export preset
+## excludes (export_presets.cfg). It is loaded by path, never preloaded: a
+## preload would pull the file into the release package and leave the code path
+## that draws it inside a build the player is holding. In a release install
+## `ResourceLoader.exists()` is false, so the overlay, its four development
+## buttons and its toggles do not exist there at all, whatever a runtime flag
+## or a launch argument says.
+const OVERLAY_PATH := "res://ui/diagnostics/diagnostics_overlay.tscn"
 
 var frame_stats := FrameStats.new(600)
 ## Set by the active match: func() -> String with network rows for the overlay.
@@ -14,6 +21,10 @@ var autopilot: bool = false
 ## Live effect particles (set by Effects; PLAN §3.10 budget: ≤ 2,000).
 var live_particles: int = 0
 var _overlay: CanvasLayer
+## Whether the developer overlay may exist at all (Platform.has_dev_tools()):
+## false in every release install, so the overlay, its four buttons and its
+## keyboard and three-finger toggles are never built.
+var overlay_allowed: bool = false
 ## Per-frame CPU time of named code sections (PLAN §3.10 frame budget):
 ## name -> FrameStats of each frame's total (ms); this frame's sums in _frame_us.
 var _sections: Dictionary = {}
@@ -36,9 +47,12 @@ func _ready() -> void:
 		set_process_input(false)
 		return
 	autopilot = Platform.user_args.has("--autopilot")
-	_overlay = OVERLAY_SCENE.instantiate()
-	_overlay.visible = false
-	add_child(_overlay)
+	overlay_allowed = Platform.has_dev_tools() and ResourceLoader.exists(OVERLAY_PATH)
+	if overlay_allowed:
+		var scene: PackedScene = load(OVERLAY_PATH)
+		_overlay = scene.instantiate()
+		_overlay.visible = false
+		add_child(_overlay)
 	# Automated visual checks: `-- --shot file.png --shot-after 8` saves a
 	# screenshot after that many seconds and quits.
 	var ui_steps := Platform.get_user_arg("--ui")
@@ -96,6 +110,8 @@ func section_report() -> String:
 
 
 func _input(event: InputEvent) -> void:
+	if not overlay_allowed:
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		toggle_overlay()
 	elif event is InputEventScreenTouch:
@@ -103,6 +119,7 @@ func _input(event: InputEvent) -> void:
 			_touches[event.index] = true
 			if _touches.size() == 3:
 				toggle_overlay()
+				_touches.clear()
 		else:
 			_touches.erase(event.index)
 

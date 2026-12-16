@@ -41,6 +41,12 @@ jobs:
       - name: Colour check (nothing hardcodes a colour)
         run: python3 tools/check_colours.py
 
+      # A release build carries no developer UI (1.0.3 shipped the diagnostics
+      # overlay and its four development buttons to a phone). The shipping
+      # presets must exclude it, and no shipping script may preload it back in.
+      - name: Release UI check (no developer tools in a release)
+        run: python3 tools/check_release_ui.py
+
       - name: Unit tests
         run: |
           set -o pipefail
@@ -217,6 +223,9 @@ jobs:
           test -f build/android/blacksite13.apk
           unzip -l build/android/blacksite13.apk | grep -q "lib/arm64-v8a/libblacksite13_native"
           bash tools/check_16kb.sh build/android/blacksite13.apk
+          # No developer UI in the package a player installs: the presets, the
+          # preloads, and this APK's own file table are checked here.
+          python3 tools/check_release_ui.py
           # The baker's work is proved from the artifact, not from the log:
           # without it every phone compiles every shader itself on every launch.
           baked=$(unzip -l build/android/blacksite13.apk | grep -ci 'shader_cache' || true)
