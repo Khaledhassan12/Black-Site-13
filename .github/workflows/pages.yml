@@ -1,0 +1,79 @@
+name: Pages
+
+# The site and the browser build, on GitHub Pages: site/index.html at the root,
+# the exported game under /play/.
+#
+# The page carries {{TAG}} and {{VERSION}} because it is written once and the
+# numbers change every release; this fills them in at build time from
+# project.godot and the release tag, so the download links never point at a
+# version that does not exist.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/media/**"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_RELEASE: "4.7.2-stable"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/godot-project
+
+      - name: Export the web build
+        run: |
+          set -euo pipefail
+          timeout 1800 godot --headless --audio-driver Dummy \
+            --export-release "Web" build/web/index.html 2>&1 | tee export.log
+          test -s build/web/index.html
+
+      - name: Assemble the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
+          TAG="$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || echo "v$VERSION")"
+          echo "site for $TAG"
+          mkdir -p dist/play dist/media
+          sed -e "s/{{VERSION}}/$VERSION/g" -e "s/{{TAG}}/$TAG/g" site/index.html > dist/index.html
+          cp site/icon-192.png site/sitemap.xml dist/
+          cp site/google*.html dist/ 2>/dev/null || true
+          cp docs/media/*.jpg dist/media/
+          cp -r build/web/. dist/play/
+          touch dist/.nojekyll
+          ls dist dist/play | head -20
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
