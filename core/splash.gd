@@ -17,7 +17,7 @@ extends CanvasLayer
 ## The brand mark. Today it is the app icon, so replacing the logo is a
 ## one-file swap: drop the real asset here and both the engine splash
 ## (project.godot, application/boot_splash/image) and this screen use it.
-const IMAGE := "res://art/icon/main_192.png"
+const IMAGE := "res://art/splash/boot_splash.png"
 const BG := Color(0.027451, 0.043137, 0.070588)
 ## Frames without a new pipeline that end the shader phase (about 0.35 s).
 const QUIET_FRAMES := 21
@@ -32,7 +32,6 @@ const FADE_S := 0.25
 
 var _root: Control
 var _track: Control
-var _wordmark: Label
 var _bar: ProgressBar
 var _sweep: ColorRect
 var _status: Label
@@ -182,29 +181,11 @@ func _build() -> void:
 	var art := TextureRect.new()
 	art.texture = load(IMAGE)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(art)
-	# The wordmark under it, in the game's own display face. Placeholder: the
-	# real lockup replaces it with the image above.
-	_wordmark = Label.new()
-	_wordmark.text = "I O N F A L L"
-	_wordmark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_wordmark.anchor_left = 0.5
-	_wordmark.anchor_right = 0.5
-	_wordmark.anchor_top = 0.5
-	_wordmark.anchor_bottom = 0.5
-	_wordmark.offset_left = -300.0
-	_wordmark.offset_right = 300.0
-	_wordmark.offset_top = 62.0
-	_wordmark.offset_bottom = 118.0
-	_wordmark.add_theme_font_override("font", load("res://ui/fonts/Rajdhani-Bold.ttf"))
-	_wordmark.add_theme_font_size_override("font_size", 44)
-	_wordmark.add_theme_color_override("font_color", Color(0.91, 0.957, 1.0))
-	_wordmark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_wordmark)
-	# The progress row sits under the wordmark, centred by anchors so it holds
+	# The progress row sits under the studio line in the art, centred by anchors so it holds
 	# on any screen the game runs on.
 	_track = Control.new()
 	_track.anchor_left = 0.5
@@ -213,8 +194,8 @@ func _build() -> void:
 	_track.anchor_bottom = 0.5
 	_track.offset_left = -210.0
 	_track.offset_right = 210.0
-	_track.offset_top = 150.0
-	_track.offset_bottom = 156.0
+	_track.offset_top = 206.0
+	_track.offset_bottom = 212.0
 	_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_track)
 	_bar = ProgressBar.new()
@@ -238,8 +219,8 @@ func _build() -> void:
 	_status.anchor_bottom = 0.5
 	_status.offset_left = -300.0
 	_status.offset_right = 300.0
-	_status.offset_top = 168.0
-	_status.offset_bottom = 196.0
+	_status.offset_top = 224.0
+	_status.offset_bottom = 252.0
 	_status.add_theme_color_override("font_color", Color(0.435, 0.529, 0.596))
 	_status.add_theme_font_size_override("font_size", 20)
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
