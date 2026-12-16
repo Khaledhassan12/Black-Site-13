@@ -3,6 +3,16 @@ extends Node
 
 const PATH := "user://settings.cfg"
 
+## People in a room this device hosts, the host counted, until the player picks
+## a number (`profile/host_cap`). The phone's default is the cap its own host
+## test carried: the Mi 11X held 4 combatants at the host's frame budget and
+## dropped to p95 25.0-27.8 ms at 8 (docs/perf/m4.md), so a phone's first room
+## is no bigger than it was before the capacity became a setting. A desktop
+## starts at 8 (PLAN §3.5.1). Both are defaults, not limits: the setting goes
+## up to Protocol.MAX_PEERS. docs/decisions/0006-host-capacity-setting.md
+const HOST_CAP_DEFAULT_PHONE := 4
+const HOST_CAP_DEFAULT_DESKTOP := 8
+
 const DEFAULTS := {
 	"profile": {
 		"name": "",
@@ -17,7 +27,7 @@ const DEFAULTS := {
 		"friendly_fire": false,  ## TDM and CTF, single player and hosting (PLAN §2.3)
 		"bot_difficulty": "normal",  ## BotBrain.DIFFICULTY_IDS
 		"bots": 3,  ## bots next to you (single player, hosting), up to MatchConfig.max_bots()
-		"host_cap": 8,  ## people in a room this device hosts, the host counted (MatchConfig.host_capacity)
+		"host_cap": HOST_CAP_DEFAULT_DESKTOP,  ## the desktop default; a phone's is lower (default_host_cap)
 		"browser_players": false,  ## LAN hosts also take browsers over WebSocket (PLAN §3.20)
 		"team_names": ["", ""],  ## the host's team names ("" = the default), GameMode
 		"team_colors": [0, 1],  ## the host's team colours, GameMode.TEAM_PALETTE indices
@@ -255,6 +265,18 @@ func resolution_options() -> Array:
 	return out
 
 
+## The host-capacity default for a platform: a phone keeps the number its own
+## host test carried, a desktop starts at the LAN figure.
+## docs/decisions/0006-host-capacity-setting.md
+static func host_cap_default(mobile: bool) -> int:
+	return HOST_CAP_DEFAULT_PHONE if mobile else HOST_CAP_DEFAULT_DESKTOP
+
+
+## The default this device hosts with, until the player picks a number.
+static func default_host_cap() -> int:
+	return host_cap_default(Platform.is_mobile())
+
+
 ## The host-capacity setting's choices: people in the room, the host counted.
 ## The device check (HostCapCheck) lands on an exact count rather than one of
 ## these round numbers, so the current value is always among the choices.
@@ -279,6 +301,9 @@ func get_value(section: String, key: String) -> Variant:
 		var preset: Dictionary = QUALITY.get(_cfg.get_value("video", "quality", q), QUALITY[q])
 		if preset.has(key):
 			return preset[key]
+	if section == "profile" and key == "host_cap" and not _cfg.has_section_key(section, key):
+		# Nothing saved: the room's default capacity follows the platform.
+		return default_host_cap()
 	return _cfg.get_value(section, key, DEFAULTS.get(section, {}).get(key))
 
 
