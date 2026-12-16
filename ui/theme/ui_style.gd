@@ -8,20 +8,24 @@ extends Node
 ## "DimLabel", "BadgeLabel", "PrimaryButton", "GhostButton", "ChipButton", "CardPanel",
 ## "HudPanel".
 
-# --- Palette ---
-const BG := Color("070b12")
-const PANEL := Color(0.04, 0.07, 0.11, 0.9)
-const PANEL_LIGHT := Color(0.08, 0.12, 0.18, 0.92)
-const LINE := Color(0.31, 0.89, 1.0, 0.22)
-const ACCENT := Color("4fe3ff")
-const ACCENT_DEEP := Color("1b8fb0")
-const WARN := Color("ff9a3c")
-const DANGER := Color("ff4d5e")
-const GOOD := Color("5cf2a0")
-const TEXT := Color("e6f1fa")
-const TEXT_DIM := Color("8aa0b4")
-const SHIELD := Color("4fe3ff")
-const HEALTH := Color("f2f6fa")
+# --- Palette (13B Black Site: GOLD primary, AMBER secondary) ---
+const GOLD := Color("ffc830")  ## the brand ink: mark, accent, the player's own data
+const AMBER := Color("ffb020")  ## a rank below gold: hairlines, rim, hover, press
+const BG := Color("0a0805")
+const PANEL := Color(0.0980, 0.0863, 0.0510, 0.9)
+const PANEL_LIGHT := Color(0.1608, 0.1412, 0.0863, 0.92)
+const DEEP := Color(0.0706, 0.0627, 0.0392)
+const LINE := Color(AMBER, 0.22)
+const ACCENT := GOLD
+const ACCENT_DEEP := Color("8a6500")
+const SECONDARY := Color("f97415")  ## the third warm: never a brand token, always a step away from gold
+const WARN := AMBER
+const DANGER := Color("ff3b41")
+const GOOD := Color("4fd08a")
+const TEXT := Color("f7f3e8")
+const TEXT_DIM := Color("a99e7e")
+const SHIELD := GOLD
+const HEALTH := Color("f7f3e8")
 
 const SKEW := 0.18  ## parallelogram slant of buttons and tabs
 
@@ -201,11 +205,11 @@ func build() -> Theme:
 	t.set_font_size("font_size", "DimLabel", 17)
 
 	# Buttons: skewed dark plates; hover lights the edge, press fills.
-	var normal := box(Color(0.06, 0.1, 0.15, 0.85), Color(ACCENT, 0.18), 1, SKEW, 22, 10)
-	var hover := box(Color(0.09, 0.17, 0.24, 0.95), Color(ACCENT, 0.85), 1, SKEW, 22, 10)
+	var normal := box(Color(PANEL, 0.85), Color(ACCENT, 0.18), 1, SKEW, 22, 10)
+	var hover := box(Color(PANEL_LIGHT, 0.95), Color(ACCENT, 0.85), 1, SKEW, 22, 10)
 	hover.border_width_left = 4
 	var pressed := box(Color(ACCENT, 0.3), ACCENT, 1, SKEW, 22, 10)
-	var disabled := box(Color(0.05, 0.07, 0.1, 0.5), Color(1, 1, 1, 0.06), 1, SKEW, 22, 10)
+	var disabled := box(Color(DEEP, 0.5), Color(1, 1, 1, 0.06), 1, SKEW, 22, 10)
 	var focus := box(Color.TRANSPARENT, Color(ACCENT, 0.9), 2, SKEW, 22, 10)
 	for type in ["Button", "OptionButton", "MenuButton"]:
 		t.set_stylebox("normal", type, normal)
@@ -237,10 +241,10 @@ func build() -> Theme:
 	t.set_font_size("font_size", "PrimaryButton", 28)
 	# Chips: option toggles (mode, duration); the chosen one is filled.
 	_variation(t, "ChipButton", "Button")
-	var chip := box(Color(0.05, 0.09, 0.14, 0.85), Color(ACCENT, 0.2), 1, SKEW, 16, 6)
+	var chip := box(Color(PANEL, 0.85), Color(ACCENT, 0.2), 1, SKEW, 16, 6)
 	var chip_on := box(Color(ACCENT, 0.92), ACCENT, 1, SKEW, 16, 6)
 	t.set_stylebox("normal", "ChipButton", chip)
-	t.set_stylebox("hover", "ChipButton", box(Color(0.09, 0.17, 0.24, 0.95), Color(ACCENT, 0.8), 1, SKEW, 16, 6))
+	t.set_stylebox("hover", "ChipButton", box(Color(PANEL_LIGHT, 0.95), Color(ACCENT, 0.8), 1, SKEW, 16, 6))
 	t.set_stylebox("pressed", "ChipButton", chip_on)
 	t.set_stylebox("hover_pressed", "ChipButton", chip_on)
 	t.set_stylebox("focus", "ChipButton", box(Color.TRANSPARENT, Color.WHITE, 2, SKEW, 16, 6))
@@ -257,11 +261,11 @@ func build() -> Theme:
 	_variation(t, "CardPanel", "PanelContainer")
 	t.set_stylebox("panel", "CardPanel", panel(PANEL_LIGHT, ACCENT, 16))
 	_variation(t, "HudPanel", "PanelContainer")
-	var hud := box(Color(0.02, 0.04, 0.07, 0.55), Color(ACCENT, 0.15), 1, SKEW, 14, 6)
+	var hud := box(Color(DEEP, 0.55), Color(ACCENT, 0.15), 1, SKEW, 14, 6)
 	t.set_stylebox("panel", "HudPanel", hud)
 
 	# Line edit
-	var edit := box(Color(0.02, 0.04, 0.07, 0.8), Color(ACCENT, 0.25), 1, 0.0, 14, 8)
+	var edit := box(Color(DEEP, 0.8), Color(ACCENT, 0.25), 1, 0.0, 14, 8)
 	edit.border_width_bottom = 2
 	var edit_focus := edit.duplicate() as StyleBoxFlat
 	edit_focus.border_color = ACCENT
@@ -276,10 +280,10 @@ func build() -> Theme:
 	t.set_color("selection_color", "LineEdit", Color(ACCENT, 0.35))
 
 	# Tabs
-	var tab := box(Color(0.05, 0.08, 0.12, 0.8), Color(ACCENT, 0.12), 1, SKEW, 20, 8)
-	var tab_sel := box(Color(0.1, 0.18, 0.26, 0.95), ACCENT, 0, SKEW, 20, 8)
+	var tab := box(Color(PANEL, 0.8), Color(ACCENT, 0.12), 1, SKEW, 20, 8)
+	var tab_sel := box(Color(PANEL_LIGHT, 0.95), ACCENT, 0, SKEW, 20, 8)
 	tab_sel.border_width_bottom = 3
-	var tab_hover := box(Color(0.08, 0.14, 0.2, 0.9), Color(ACCENT, 0.5), 1, SKEW, 20, 8)
+	var tab_hover := box(Color(0.1294, 0.1137, 0.0706, 0.9), Color(ACCENT, 0.5), 1, SKEW, 20, 8)
 	t.set_stylebox("tab_unselected", "TabContainer", tab)
 	t.set_stylebox("tab_selected", "TabContainer", tab_sel)
 	t.set_stylebox("tab_hovered", "TabContainer", tab_hover)
@@ -316,12 +320,12 @@ func build() -> Theme:
 	t.set_stylebox("focus", "CheckButton", box(Color.TRANSPARENT, Color(ACCENT, 0.7), 1, 0.0, 4, 4))
 
 	# Popups, lists, scrollbars, tooltips, progress
-	t.set_stylebox("panel", "PopupMenu", panel(Color(0.04, 0.07, 0.11, 0.98), ACCENT, 8))
+	t.set_stylebox("panel", "PopupMenu", panel(Color(PANEL, 0.98), ACCENT, 8))
 	t.set_stylebox("hover", "PopupMenu", box(Color(ACCENT, 0.25)))
 	t.set_font("font", "PopupMenu", font_display)
 	t.set_font_size("font_size", "PopupMenu", 22)
 	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
-	t.set_stylebox("panel", "ItemList", box(Color(0.02, 0.04, 0.07, 0.6), Color(ACCENT, 0.15), 1, 0.0, 6, 6))
+	t.set_stylebox("panel", "ItemList", box(Color(DEEP, 0.6), Color(ACCENT, 0.15), 1, 0.0, 6, 6))
 	t.set_stylebox("selected", "ItemList", box(Color(ACCENT, 0.25)))
 	t.set_stylebox("selected_focus", "ItemList", box(Color(ACCENT, 0.35)))
 	t.set_stylebox("hovered", "ItemList", box(Color(ACCENT, 0.12)))
@@ -331,7 +335,7 @@ func build() -> Theme:
 		t.set_stylebox("grabber", bar, box(Color(ACCENT, 0.35), Color.TRANSPARENT, 0, 0.0, 3, 3))
 		t.set_stylebox("grabber_highlight", bar, box(Color(ACCENT, 0.6), Color.TRANSPARENT, 0, 0.0, 3, 3))
 		t.set_stylebox("grabber_pressed", bar, box(ACCENT, Color.TRANSPARENT, 0, 0.0, 3, 3))
-	t.set_stylebox("panel", "TooltipPanel", panel(Color(0.04, 0.07, 0.11, 0.97), ACCENT, 8))
+	t.set_stylebox("panel", "TooltipPanel", panel(Color(PANEL, 0.97), ACCENT, 8))
 	t.set_stylebox("background", "ProgressBar", box(Color(1, 1, 1, 0.08), Color.TRANSPARENT, 0, SKEW, 0, 0))
 	t.set_stylebox("fill", "ProgressBar", box(ACCENT, Color.TRANSPARENT, 0, SKEW, 0, 0))
 	t.set_font("font", "ProgressBar", font_display)

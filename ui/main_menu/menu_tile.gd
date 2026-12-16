@@ -63,7 +63,7 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var lit := maxf(_hover, 1.0 if selected else 0.0)
 	var dim := 0.45 if disabled or (read_only and not selected) else 1.0
-	draw_rect(r, Color(0.035, 0.06, 0.1, 0.86))
+	draw_rect(r, Color(UiStyle.PANEL, 0.86))
 	if image != null:
 		# Cover the card, keeping the picture's aspect.
 		var ts := image.get_size()

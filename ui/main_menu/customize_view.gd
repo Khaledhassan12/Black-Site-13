@@ -135,7 +135,7 @@ func _build_stage() -> void:
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_CLEAR_COLOR
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color(0.45, 0.52, 0.62)
+	env.environment.ambient_light_color = Color(0.50, 0.42, 0.26)
 	env.environment.ambient_light_energy = 0.8
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_stage.add_child(env)

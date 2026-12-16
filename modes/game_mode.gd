@@ -11,14 +11,14 @@ const IDS := ["ffa", "tdm", "ctf", "waves"]
 const NAME_KEYS := ["MODE_FFA", "MODE_TDM", "MODE_CTF", "MODE_WAVES"]
 ## Short names for the mode choice buttons.
 const CHIP_KEYS := ["MODE_FFA", "MODE_TDM_SHORT", "MODE_CTF_SHORT", "MODE_WAVES"]
-## Team 0 (cyan) spawns on the west half, team 1 (orange) on the east. In
+## Team 0 (gold) spawns on the west half, team 1 (burn) on the east. In
 ## co-op the humans are team 0 and the waves team 1.
 ## The colours a host can give a team; team 0 defaults to the first, team 1
 ## to the second. Appended only: the index goes over the wire.
-const TEAM_PALETTE := [Color(0.35, 0.9, 1.0), Color(1.0, 0.6, 0.25), Color(1.0, 0.32, 0.36), Color(0.4, 0.95, 0.45),
-		Color(0.72, 0.5, 1.0), Color(1.0, 0.88, 0.3), Color(1.0, 0.45, 0.8), Color(0.92, 0.95, 1.0)]
+const TEAM_PALETTE := [Color("ffc830"), Color("f97415"), Color("ff3b41"), Color("a8d86b"),
+		Color("7fd1c0"), Color("e86fb0"), Color("e8c7a0"), Color("f7f3e8")]
 const DEFAULT_TEAM_COLORS: PackedInt32Array = [0, 1]
-const TEAM_KEYS := ["TEAM_CYAN", "TEAM_ORANGE"]
+const TEAM_KEYS := ["TEAM_GOLD", "TEAM_BURN"]
 const MAX_TEAM_NAME := 16  ## characters
 ## The current match's team names and colours, as the host set them in the
 ## lobby: a name "" is the default (TEAM_KEYS), a colour a TEAM_PALETTE index.

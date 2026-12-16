@@ -18,7 +18,7 @@ extends CanvasLayer
 ## one-file swap: drop the real asset here and both the engine splash
 ## (project.godot, application/boot_splash/image) and this screen use it.
 const IMAGE := "res://art/splash/boot_splash.png"
-const BG := Color(0.027451, 0.043137, 0.070588)
+const BG := Color(0.039216, 0.031373, 0.019608)
 ## Frames without a new pipeline that end the shader phase (about 0.35 s).
 const QUIET_FRAMES := 21
 ## Hard cap, so a project that keeps compiling specializations in the
@@ -205,7 +205,7 @@ func _build() -> void:
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_track.add_child(_bar)
 	_sweep = ColorRect.new()
-	_sweep.color = Color(0.31, 0.89, 1.0, 0.55)
+	_sweep.color = Color(1.0, 0.7843, 0.1882, 0.55)
 	_sweep.size = Vector2(96, 6)
 	_sweep.position = Vector2(0, 0)
 	_sweep.visible = false
@@ -221,7 +221,7 @@ func _build() -> void:
 	_status.offset_right = 300.0
 	_status.offset_top = 224.0
 	_status.offset_bottom = 252.0
-	_status.add_theme_color_override("font_color", Color(0.435, 0.529, 0.596))
+	_status.add_theme_color_override("font_color", Color(0.6627, 0.6196, 0.4941))
 	_status.add_theme_font_size_override("font_size", 20)
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_status)

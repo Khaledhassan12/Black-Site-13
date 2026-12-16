@@ -253,7 +253,7 @@ func test_the_host_names_and_colours_the_teams() -> void:
 	await wait_until(func() -> bool: return a.team_names[0] == "Wolves", 3.0)
 	assert_eq(a.team_colors, PackedInt32Array([3, 1]))
 	assert_eq(GameMode.team_name(0, a.team_names), "Wolves")
-	assert_eq(GameMode.team_name(1, a.team_names), tr("TEAM_ORANGE"), "unnamed: the default")
+	assert_eq(GameMode.team_name(1, a.team_names), tr("TEAM_BURN"), "unnamed: the default")
 	host.set_team_style(1, "Ravens", 3)
 	assert_eq(host.team_colors, PackedInt32Array([3, 1]), "both teams can't share a colour")
 	assert_eq(host.team_names[1], "Ravens")

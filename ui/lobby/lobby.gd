@@ -264,7 +264,7 @@ func _chip(text: String) -> Button:
 ## A player's row in `list`, outlined in its team's `color` (or the accent).
 func _add_slot(list: VBoxContainer, m: Dictionary, color: Color = UiStyle.ACCENT) -> void:
 	var slot := PanelContainer.new()
-	slot.add_theme_stylebox_override("panel", UiStyle.box(Color(0.05, 0.09, 0.14, 0.85),
+	slot.add_theme_stylebox_override("panel", UiStyle.box(Color(UiStyle.PANEL, 0.85),
 			Color(color, 0.35), 1, UiStyle.SKEW, 12, 4))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)

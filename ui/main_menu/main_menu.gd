@@ -220,7 +220,7 @@ func _build_home() -> void:
 		_opener[Page.HOST] = host
 	var join := _card(cards, "MENU_JOIN", "MENU_JOIN_SUB_WEB" if Platform.is_web() else "MENU_JOIN_SUB", "join",
 			_show.bind(Page.JOIN))
-	join.accent = UiStyle.WARN
+	join.accent = UiStyle.SECONDARY
 	_opener[Page.JOIN] = join
 
 
@@ -727,7 +727,7 @@ func _game_row(kind: String, title: String, mode: String, map: String, players: 
 	var thumb: Texture2D = load(Maps.LIST[map].thumb) if Maps.has(map) and Maps.LIST[map].has("thumb") else null
 	var row := MenuTile.make(heading, details, kind, thumb)
 	row.set_meta("ui_key", heading + " · " + details)
-	row.accent = UiStyle.GOOD if lobby else UiStyle.WARN
+	row.accent = UiStyle.GOOD if lobby else UiStyle.SECONDARY
 	row.custom_minimum_size.y = 96
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_game_list.add_child(row)

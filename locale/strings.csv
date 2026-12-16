@@ -246,8 +246,8 @@ CAPTION_WAVE_CLEARED,Wave cleared
 HUD_WAVE_WAIT,Back when the wave is cleared
 WAVES_VICTORY,All %d waves cleared
 WAVES_DEFEAT,Overrun on wave %d
-TEAM_CYAN,Cyan
-TEAM_ORANGE,Orange
+TEAM_GOLD,Gold
+TEAM_BURN,Burn
 RESULTS_TEAM_WINS,%s team wins
 MENU_MODE,Mode: %s  ›
 SETTINGS_FRIENDLY_FIRE,Friendly fire when hosting Team Deathmatch

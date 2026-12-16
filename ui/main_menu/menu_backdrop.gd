@@ -20,7 +20,7 @@ const GROUP := "menu_backdrop"
 signal backdrop_ready
 
 const RUNNERS := 4
-const COLORS := [Color(0.31, 0.89, 1.0), Color(1.0, 0.6, 0.24), Color(0.36, 0.95, 0.63), Color(0.85, 0.5, 1.0)]
+const COLORS := [Color("ffc830"), Color("f97415"), Color("4fd08a"), Color("ffb020")]
 ## The still the menu opens on.
 const STILL := "res://ui/main_menu/backdrop_still.png"
 ## Frames the menu gets to itself before the live map starts loading.
@@ -29,7 +29,7 @@ const BACKDROP_DELAY_FRAMES := 2
 const FADE_S := 0.4
 ## Behind the menu when there is no still and the map is not in yet: the
 ## menu's own dark base, not the engine's grey clear colour.
-const EMPTY_BG := Color(0.027, 0.043, 0.07)
+const EMPTY_BG := Color(0.0392, 0.0314, 0.0196)
 const CAMERA_FOV := 62.0
 
 var _camera := Camera3D.new()

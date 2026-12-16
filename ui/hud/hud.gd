@@ -76,7 +76,7 @@ func _ready() -> void:
 	_vignette = TextureRect.new()
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
-	g.colors = PackedColorArray([Color(0.9, 0.08, 0.12, 0.0), Color(0.9, 0.08, 0.12, 0.0), Color(0.9, 0.08, 0.12, 1.0)])
+	g.colors = PackedColorArray([Color(1.0, 0.2314, 0.2549, 0.0), Color(1.0, 0.2314, 0.2549, 0.0), Color(1.0, 0.2314, 0.2549, 1.0)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.fill = GradientTexture2D.FILL_RADIAL
@@ -286,7 +286,7 @@ func _segmented_bar(origin: Vector2, w: float, h: float, value: float, shown: fl
 	for i in BAR_SEGMENTS:
 		var x := origin.x + i * (seg + gap)
 		var r := Rect2(Vector2(x, origin.y), Vector2(seg, h))
-		_skew_rect(r, Color(0.02, 0.04, 0.07, 0.55))
+		_skew_rect(r, Color(UiStyle.DEEP, 0.55))
 		var lo := float(i) / BAR_SEGMENTS
 		var lost_f := clampf((shown - lo) * BAR_SEGMENTS, 0.0, 1.0)
 		var fill_f := clampf((value - lo) * BAR_SEGMENTS, 0.0, 1.0)
@@ -326,7 +326,7 @@ func _draw_top() -> void:
 	var y := 14.0 * s
 	var w := 150.0 * s
 	if _timer_shown:
-		_skew_rect(Rect2(Vector2(x - w * 0.5, y), Vector2(w, 40 * s)), Color(0.02, 0.04, 0.07, 0.6))
+		_skew_rect(Rect2(Vector2(x - w * 0.5, y), Vector2(w, 40 * s)), Color(UiStyle.DEEP, 0.6))
 		draw_rect(Rect2(Vector2(x - w * 0.5 + 6 * s, y + 40 * s), Vector2(w - 6 * s, 2 * s)), Color(UiStyle.ACCENT, 0.7))
 		var urgent := _timer_seconds <= 30
 		_text(Vector2(x, y + 31 * s), "%d:%02d" % [floori(_timer_seconds / 60.0), _timer_seconds % 60], 32,
@@ -476,7 +476,7 @@ func _draw_weapon() -> void:
 		var r := Rect2(Vector2(x, top), Vector2(chip_w, chip_h))
 		_slot_rects.append(r)
 		var active := i == _slot
-		_skew_rect(r, Color(UiStyle.ACCENT, 0.85) if active else Color(0.02, 0.04, 0.07, 0.55))
+		_skew_rect(r, Color(UiStyle.ACCENT, 0.85) if active else Color(UiStyle.DEEP, 0.55))
 		_text(r.position + Vector2(10 * s, 18 * s), "%d  %s" % [i + 1, _slots[i]], 15,
 				UiStyle.BG if active else UiStyle.TEXT_DIM)
 		x += chip_w + 6 * s
