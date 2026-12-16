@@ -14,9 +14,19 @@ extends CanvasLayer
 ## (project.godot, application/boot_splash), so the handover from it to this
 ## screen has nothing to cut between.
 
-## The brand mark. Today it is the app icon, so replacing the logo is a
-## one-file swap: drop the real asset here and both the engine splash
-## (project.godot, application/boot_splash/image) and this screen use it.
+## The brand mark. One file, drawn by both the engine's own splash
+## (project.godot, application/boot_splash/image) and this screen, so replacing
+## the logo is a one-file swap.
+##
+## The art is a landscape composition, 2400x1080, and it has to stay one: the
+## game boots locked to landscape (project.godot, handheld/orientation = sensor
+## landscape) and the phone presents about 2.2:1, so a portrait canvas drawn to
+## cover shows only the middle of its height. 1.0.3 shipped a 2160x4800 portrait
+## splash and the top of the 13B was cut off on his phone for exactly that
+## reason. On this art the block (mark, name, credit) occupies y 240..800 and
+## x 858..1542, which keeps it whole from 16:9 to 21:9 under cover, and the
+## progress row below sits at the viewport centre + 206 px, clear of the block
+## and above the horizon.
 const IMAGE := "res://art/splash/boot_splash.png"
 ## The boot is the brand's own moment: it draws in the gold palette even
 ## when the player picked another theme, because the palette is not resolved
