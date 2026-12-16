@@ -72,7 +72,14 @@ func _show_still() -> void:
 	_still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_still.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_still)
+	# Behind the menu, in a layer of its own: a Control child of a Node3D is
+	# drawn after the plain Controls that come later in the tree, so adding the
+	# still straight to this node put a full-screen picture over every button
+	# on the menu for as long as it was up.
+	var behind := CanvasLayer.new()
+	behind.layer = -1
+	add_child(behind)
+	behind.add_child(_still)
 
 
 func _start_backdrop() -> void:

@@ -381,9 +381,12 @@ func build() -> Theme:
 	t.set_stylebox("hovered", "ItemList", box(Color(palette.accent, 0.12)))
 	t.set_stylebox("focus", "ItemList", StyleBoxEmpty.new())
 	for bar in ["VScrollBar", "HScrollBar"]:
-		t.set_stylebox("scroll", bar, box(Color(1, 1, 1, 0.04), Color.TRANSPARENT, 0, 0.0, 3, 3))
-		t.set_stylebox("grabber", bar, box(Color(palette.accent, 0.35), Color.TRANSPARENT, 0, 0.0, 3, 3))
-		t.set_stylebox("grabber_highlight", bar, box(Color(palette.accent, 0.6), Color.TRANSPARENT, 0, 0.0, 3, 3))
+		# A list that scrolls has to look like one: at 4% and 35% the bar read
+		# as a border on the panel, so a cut-off row looked like the end of the
+		# list rather than the top of more.
+		t.set_stylebox("scroll", bar, box(Color(1, 1, 1, 0.09), Color.TRANSPARENT, 0, 0.0, 3, 3))
+		t.set_stylebox("grabber", bar, box(Color(palette.accent, 0.62), Color.TRANSPARENT, 0, 0.0, 3, 3))
+		t.set_stylebox("grabber_highlight", bar, box(Color(palette.accent, 0.85), Color.TRANSPARENT, 0, 0.0, 3, 3))
 		t.set_stylebox("grabber_pressed", bar, box(palette.accent, Color.TRANSPARENT, 0, 0.0, 3, 3))
 	t.set_stylebox("panel", "TooltipPanel", panel(Color(palette.panel, 0.97), palette.accent, 8))
 	t.set_stylebox("background", "ProgressBar", box(Color(1, 1, 1, 0.08), Color.TRANSPARENT, 0, SKEW, 0, 0))

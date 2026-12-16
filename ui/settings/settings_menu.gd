@@ -240,7 +240,9 @@ func _restyle() -> void:
 		return
 	_restyling = true
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(UiStyle.palette.bg, 0.94)
+	# Opaque: at 0.94 the menu behind this screen showed through it, and its
+	# cards were legible under the rows.
+	style.bg_color = UiStyle.palette.bg
 	style.set_content_margin_all(32)
 	style.content_margin_left = 72
 	add_theme_stylebox_override("panel", style)
