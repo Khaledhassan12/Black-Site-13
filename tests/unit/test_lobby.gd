@@ -35,11 +35,18 @@ func test_lobby_and_start_round_trip() -> void:
 
 
 func test_room_capacity_is_a_setting() -> void:
+	# An install that never picked a number hosts at the platform's default
+	# (Settings owns it: 4 on a phone, 8 on a desktop).
+	var settings_script := preload("res://core/settings.gd")
+	var fresh: Node = settings_script.new()
+	assert_eq(fresh.get_value("profile", "host_cap"), Settings.default_host_cap(),
+			"nothing saved: the device's default")
+	autoqfree(fresh)
 	var saved: Variant = Settings.get_value("profile", "host_cap")
-	assert_eq(MatchConfig.host_capacity(), 8, "8 people in a room, the host counted")
+	Settings.set_value("profile", "host_cap", Settings.default_host_cap())
 	var cfg := MatchConfig.make(MatchConfig.Mode.HOST, "Hosty")
-	assert_eq(cfg.max_combatants(), 8)
-	assert_eq(cfg.max_bots(), 7, "the host takes one of the 8")
+	assert_eq(cfg.max_combatants(), Settings.default_host_cap())
+	assert_eq(cfg.max_bots(), Settings.default_host_cap() - 1, "the host takes one of the places")
 	Settings.set_value("profile", "host_cap", 32)
 	assert_eq(MatchConfig.host_capacity(), 32, "the player raises it")
 	Settings.set_value("profile", "host_cap", 999)
@@ -47,8 +54,22 @@ func test_room_capacity_is_a_setting() -> void:
 	Settings.set_value("profile", "host_cap", 1)
 	assert_eq(MatchConfig.host_capacity(), MatchConfig.HOST_CAP_MIN, "clamped at a duel")
 	Settings.set_value("profile", "host_cap", "junk")
-	assert_eq(MatchConfig.host_capacity(), MatchConfig.DEFAULT_HOST_CAP, "a broken value falls back to the default")
+	assert_eq(MatchConfig.host_capacity(), Settings.default_host_cap(), "a broken value falls back to the default")
 	Settings.set_value("profile", "host_cap", saved)
+
+
+func test_the_default_capacity_follows_the_platform() -> void:
+	# docs/perf/m4.md: the Mi 11X carried 4 combatants as a host at the frame
+	# budget and dropped to p95 25.0-27.8 ms at 8, so a phone starts where
+	# that measurement left it and its first room is no bigger than it was
+	# before the capacity became a setting. A desktop starts at the LAN
+	# figure. docs/decisions/0006-host-capacity-setting.md
+	assert_eq(Settings.host_cap_default(true), 4, "a phone hosts 4 until told otherwise")
+	assert_eq(Settings.host_cap_default(false), 8, "a desktop hosts 8")
+	assert_eq(Settings.default_host_cap(), Settings.host_cap_default(Platform.is_mobile()),
+			"this device's default is its platform's")
+	assert_true(Settings.host_cap_choices().has(Settings.default_host_cap()),
+			"the default is one of the numbers the row offers")
 
 
 func test_a_full_room_fits_the_lobby_message() -> void:
