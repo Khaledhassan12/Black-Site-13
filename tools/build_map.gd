@@ -48,7 +48,7 @@ func _init() -> void:
 	lm.bounces = 2
 	lm.shadowmask_mode = LightmapGIData.SHADOWMASK_MODE_OVERLAY
 	lm.environment_mode = LightmapGI.ENVIRONMENT_MODE_CUSTOM_COLOR
-	lm.environment_custom_color = Color(0.32, 0.38, 0.5)
+	lm.environment_custom_color = Color(0.50, 0.42, 0.26)
 	lm.environment_custom_energy = 0.6
 	root.add_child(lm)
 	MAP_LOOK.finish(root, GRADE)
@@ -77,20 +77,20 @@ func _merge(boxes: Array, material: Material) -> ArrayMesh:
 
 func _material(kind: int) -> StandardMaterial3D:
 	match kind:
-		Kind.FLOOR: return _panels(Color(0.2, 0.22, 0.27), 0.25, 0.75, 0.1)
+		Kind.FLOOR: return _panels(Color(0.24, 0.23, 0.21), 0.25, 0.75, 0.1)
 		Kind.HULL: return _panels(Color(0.6, 0.63, 0.68), 0.25, 0.7, 0.0)
 		Kind.DECK: return _panels(Color(0.6, 0.63, 0.68), 0.5, 0.7, 0.0)
 		Kind.RAMP: return _panels(Color(0.52, 0.55, 0.6), 0.5, 0.7, 0.0)
-		Kind.BRIDGE: return _panels(Color(0.42, 0.47, 0.53), 1.0, 0.5, 0.4)
+		Kind.BRIDGE: return _panels(Color(0.50, 0.46, 0.36), 1.0, 0.5, 0.4)
 		Kind.CRATE: return _panels(Color(0.9, 0.52, 0.18), 1.0, 0.6, 0.0)
-		Kind.COVER: return _panels(Color(0.3, 0.38, 0.48), 1.0, 0.6, 0.1)
-		Kind.CORE: return _panels(Color(0.12, 0.14, 0.18), 0.5, 0.35, 0.6)
+		Kind.COVER: return _panels(Color(0.42, 0.38, 0.26), 1.0, 0.6, 0.1)
+		Kind.CORE: return _panels(Color(0.16, 0.14, 0.10), 0.5, 0.35, 0.6)
 		Kind.MODULE: return _panels(Color(0.66, 0.68, 0.72), 0.5, 0.6, 0.0)
 		Kind.PILLAR, Kind.RIB: return _panels(Color(0.62, 0.65, 0.7), 1.0, 0.5, 0.3)
-		Kind.BEAM: return _panels(Color(0.25, 0.28, 0.32), 1.0, 0.45, 0.5)
-		Kind.TRIM_CYAN: return _emissive(Color(0.35, 0.9, 1.0), 2.6)
+		Kind.BEAM: return _panels(Color(0.30, 0.28, 0.24), 1.0, 0.45, 0.5)
+		Kind.TRIM_CYAN: return _emissive(Color(1.0, 0.7843, 0.1882), 2.6)
 		Kind.TRIM_ORANGE: return _emissive(Color(1.0, 0.6, 0.25), 3.0)
-		Kind.CORE_GLOW: return _emissive(Color(0.4, 0.92, 1.0), 6.0)
+		Kind.CORE_GLOW: return _emissive(Color(1.0, 0.6902, 0.1255), 6.0)
 		Kind.HAZARD:
 			var m := _panels(Color.WHITE, 1.0, 0.7, 0.0)
 			m.albedo_texture = _hazard
@@ -131,15 +131,15 @@ func _add_environment(root: Node3D) -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.3, 0.36, 0.48)
+	env.ambient_light_color = Color(0.48, 0.40, 0.26)
 	env.ambient_light_energy = 0.35
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX  # keeps bright cyan and orange from clipping to white
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX  # keeps bright gold and orange from clipping to white
 	env.glow_enabled = true
 	env.glow_intensity = 0.8
 	env.glow_bloom = 0.0  # only emissives past glow_hdr_threshold (1.0) glow; bloom hazed the whole frame
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.25, 0.35, 0.48)
+	env.fog_light_color = Color(0.42, 0.33, 0.18)
 	env.fog_density = 0.003
 	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()

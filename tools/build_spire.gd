@@ -19,9 +19,9 @@ const MAPS := {
 	"spire": {
 		"layout": preload("res://maps/spire/spire_layout.gd"), "dir": "res://maps/spire/", "root": "SpirePresentation",
 		"grade": {"shadows": Color(0.02, 0.0, 0.06), "highlights": Color(-0.01, 0.025, 0.04), "contrast": 0.2},
-		"ambient": Color(0.32, 0.37, 0.48), "ambient_energy": 0.9, "fog": Color(0.25, 0.33, 0.46), "fog_density": 0.004,
+		"ambient": Color(0.50, 0.42, 0.26), "ambient_energy": 0.9, "fog": Color(0.42, 0.33, 0.18), "fog_density": 0.004,
 		"sun_rotation": Vector3(-48.0, -30.0, 0.0), "sun_color": Color(1.0, 0.95, 0.88), "sun_energy": 1.3,
-		"lightmap_color": Color(0.34, 0.38, 0.5), "lightmap_energy": 1.1, "glow": Color(0.4, 0.92, 1.0),
+		"lightmap_color": Color(0.52, 0.43, 0.26), "lightmap_energy": 1.1, "glow": Color(1.0, 0.78, 0.19),
 	},
 	"foundry": {
 		"layout": preload("res://maps/foundry/foundry_layout.gd"), "dir": "res://maps/foundry/", "root": "FoundryPresentation",
@@ -160,7 +160,7 @@ func _box_material(kind: int) -> StandardMaterial3D:
 		Kind.SLAB: return _panels(Color(0.2, 0.22, 0.26), 0.5, 0.6, 0.4)
 		Kind.WALL: return _panels(Color(0.18, 0.2, 0.24), 0.5, 0.6, 0.4)
 		Kind.COVER: return _panels(Color(0.3, 0.34, 0.4), 1.0, 0.55, 0.3)
-		Kind.TRIM_CYAN: return _emissive(Color(0.35, 0.9, 1.0), 2.6)
+		Kind.TRIM_CYAN: return _emissive(Color(1.0, 0.7843, 0.1882), 2.6)
 		Kind.TRIM_ORANGE: return _emissive(Color(1.0, 0.6, 0.25), 3.0)
 		Kind.SPIRE_GLOW: return _emissive(_map.glow, 6.0)
 	return StandardMaterial3D.new()
