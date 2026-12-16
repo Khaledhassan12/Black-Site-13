@@ -9,7 +9,7 @@ func after_each() -> void:
 	for path in [CACHE, CACHE + ".bak"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	Settings.set_value("profile", "host_cap", MatchConfig.DEFAULT_HOST_CAP)
+	Settings.set_value("profile", "host_cap", Settings.default_host_cap())
 
 
 func test_a_combatant_costs_what_the_reference_phone_paid() -> void:
