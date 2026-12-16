@@ -326,7 +326,7 @@ static func fill_on_plate(p: Palette, color: Color, alpha := 0.55, wall := 0.99)
 
 
 static func _white() -> Color:
-	return Color(1.0, 1.0, 1.0)
+	return Color.WHITE
 
 
 ## The colour a HUD plate actually composites to over a backdrop of luminance
