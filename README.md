@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/release/art/icon-512.png" width="112" alt="Black Site 13">
+<img src="icon.svg" width="112" alt="Black Site 13">
 
 # Black Site 13
 
@@ -20,10 +20,10 @@ Phones and PCs play in the same match. One download, and it keeps itself up to d
 
 <sub><b>Meridian Station.</b> Close quarters, a station deck, four players and their bots.</sub>
 
-<img src="docs/media/home.jpg" width="360" alt="The home screen: Single Player, Host Game, Join Game">
+<img src="docs/media/single-player.jpg" width="360" alt="Single player: pick a map, a mode and a match length">
 <img src="docs/media/android-touch.jpg" width="360" alt="Touch controls on a phone">
 
-<sub>The home screen, and the same game on a phone: one thumb cluster around Fire, a joystick on the left.</sub>
+<sub>Single player against bots, and the same game on a phone: one thumb cluster around Fire, a joystick on the left.</sub>
 
 <img src="docs/media/lobby.jpg" width="360" alt="The multiplayer lobby">
 <img src="docs/media/sniper-scope.jpg" width="360" alt="Scoping in with the Rail Sniper">
@@ -68,15 +68,15 @@ corrected when the server disagrees.
 
 ```mermaid
 flowchart TB
-    subgraph host["Host (phone or PC)"]
+    subgraph host["Host: phone or PC"]
         direction TB
-        sim["Server simulation<br/>60 Hz fixed step"]
-        snap["Snapshots<br/>30 Hz, delta-compressed"]
+        sim["Server simulation, 60 Hz"]
+        snap["Snapshots, 30 Hz"]
         sim --> snap
     end
     subgraph client["Every player, the host included"]
         direction TB
-        input["Input"] --> pred["Client prediction<br/>and reconciliation"]
+        input["Input"] --> pred["Client prediction"]
         pred --> render["Rendering and audio"]
     end
     snap -- "UDP" --> pred
@@ -87,12 +87,12 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    ui["ui<br/>menus, HUD, overlays"]
-    pres["presentation<br/>visuals, audio, interpolation, input"]
-    game["modes, bots, server<br/>rules, bot brains, dedicated server"]
-    net["net<br/>transports, snapshots, discovery, online"]
-    sim["sim<br/>tick-driven simulation"]
-    core["core<br/>autoloads: settings, profile, logging, updater"]
+    ui["ui: menus, HUD, overlays"]
+    pres["presentation: visuals, audio, input"]
+    game["modes, bots, server"]
+    net["net: transports, snapshots, discovery"]
+    sim["sim: the tick-driven simulation"]
+    core["core: settings, profile, logging, updater"]
     ui --> pres --> game --> net --> sim
     core -.-> ui
 ```
@@ -105,10 +105,10 @@ the server can run headless and the simulation stays testable on its own.
 
 ```mermaid
 flowchart TB
-    a["Home: Single Player, Host Game, Join Game"] --> b["Lobby<br/>the host picks map, mode and length"]
+    a["Home: Single Player, Host Game, Join Game"] --> b["Lobby: the host picks map, mode and length"]
     b --> c["Everyone loads the map"]
-    c --> d["Match runs on the server's clock"]
-    d --> e["Results, XP and unlocks<br/>saved to the local profile"]
+    c --> d["The match runs on the server's clock"]
+    d --> e["Results, XP and unlocks saved to the profile"]
     e --> b
 ```
 
@@ -120,8 +120,8 @@ flowchart TB
     q --> n{"Newer than this build?"}
     n -- "no" --> play["Play"]
     n -- "yes" --> ask["Offer the download"]
-    ask --> dl["Download, check it against the release's SHA-256"]
-    dl --> inst["Install: Android opens the APK, desktop restarts into it"]
+    ask --> dl["Download, check the SHA-256"]
+    dl --> inst["Install: Android opens the APK"]
 ```
 
 ## Project structure
