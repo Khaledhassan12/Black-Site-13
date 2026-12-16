@@ -215,10 +215,26 @@ jobs:
           # the baker then bakes SceneForwardClustered pipelines that a phone
           # running the Mobile renderer can never read, because the shader's
           # own name is part of the cache key.
-          xvfb-run -a -s "-screen 0 1280x720x24" \
-            timeout 1800 godot --audio-driver Dummy --rendering-driver vulkan \
-            --rendering-method mobile \
-            --install-android-build-template --export-$CONFIG "Android" build/android/blacksite13.apk 2>&1 | tee export.log
+          export_android() {
+            xvfb-run -a -s "-screen 0 1280x720x24" \
+              timeout 1800 godot --audio-driver Dummy --rendering-driver vulkan \
+              --rendering-method mobile \
+              --install-android-build-template --export-$CONFIG "Android" build/android/blacksite13.apk 2>&1 | tee export.log
+          }
+          # Android Lint runs on every release build (lintVital) and resolves its
+          # own toolchain from Maven Central each time. On 16 Dec a tag run died at
+          # :lintVitalAnalyzeStandardRelease with "Could not resolve
+          # org.codehaus.groovy:groovy:3.0.17" - a network failure, not a defect in
+          # the game, and the same commit built fine from a dispatch two hours
+          # later. The gate stays; the resolve gets one more try.
+          export_android || {
+            if grep -qE "Could not resolve" export.log; then
+              echo "::warning::Gradle could not resolve a dependency; retrying the export once"
+              export_android
+            else
+              exit 1
+            fi
+          }
           rm -f "$RUNNER_TEMP/upload.jks"
           test -f build/android/blacksite13.apk
           unzip -l build/android/blacksite13.apk | grep -q "lib/arm64-v8a/libblacksite13_native"
