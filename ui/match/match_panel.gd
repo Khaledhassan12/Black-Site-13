@@ -17,7 +17,9 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
-	add_theme_stylebox_override("panel", UiStyle.panel(Color(UiStyle.palette.bg, 0.88), UiStyle.palette.accent, 28))
+	# 0.96, not 0.88: on a bright part of the station a nameplate and the spawn
+	# protection banner read through the middle rows of the results table.
+	add_theme_stylebox_override("panel", UiStyle.panel(Color(UiStyle.palette.bg, 0.96), UiStyle.palette.accent, 28))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	add_child(box)

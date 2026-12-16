@@ -61,7 +61,7 @@ const DEFAULTS := {
 		"keymap": {},  ## action -> physical keycode overrides
 	},
 	"hud": {
-		"show_stats": true,  ## FPS and latency in the top-left corner
+		"show_stats": false,  ## FPS and latency in the top-left corner; off by default
 	},
 	"updates": {
 		"check": true,  ## ask GitHub for a newer version at every start (Updater)
