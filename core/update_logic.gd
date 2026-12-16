@@ -11,7 +11,7 @@ extends RefCounted
 ## replace a running game's files, so a script waits for the game to exit,
 ## copies them and starts it again.
 
-const REPO := "Lunavael-Studios/IONFALL"
+const REPO := "Khaledhassan12/IONFALL"
 const LATEST_URL := "https://api.github.com/repos/%s/releases/latest" % REPO
 ## Only files from this repository's releases are downloaded.
 const DOWNLOAD_PREFIX := "https://github.com/%s/releases/download/" % REPO
