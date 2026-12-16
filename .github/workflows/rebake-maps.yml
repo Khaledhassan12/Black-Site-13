@@ -83,5 +83,5 @@ jobs:
           git commit -q -m "Maps: rebake $map with the 13B palette"
           # The bake takes minutes; main may have moved while it ran, and a
           # rejected push would throw the whole bake away.
-          git pull --rebase origin main
+          git -c rebase.autoStash=true pull --rebase origin main
           git push
