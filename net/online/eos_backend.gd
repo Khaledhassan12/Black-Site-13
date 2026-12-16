@@ -6,10 +6,10 @@ extends Node
 ## builds don't have them).
 
 const CREDENTIALS := "res://eos_credentials.cfg"
-const SOCKET := "ionfall"  ## EOS P2P socket name (alphanumeric, ≤ 32)
+const SOCKET := "blacksite13"  ## EOS P2P socket name (alphanumeric, ≤ 32)
 const ATTR_CODE := "code"
 const ATTR_COMPAT := "compat"
-const BUCKET := "ionfall"  ## all builds; joins check ATTR_COMPAT
+const BUCKET := "blacksite13"  ## all builds; joins check ATTR_COMPAT
 const SEARCH_ATTEMPTS := 5
 const LIST_MAX := 50
 ## Lobby attributes the server browser shows (`info` in host_async/update_async).
@@ -35,7 +35,7 @@ func init_platform() -> String:
 	if cfg.load(CREDENTIALS) != OK:
 		return "missing %s" % CREDENTIALS
 	var init := EOS.PlatformSdk.InitializeOptions.new()
-	init.product_name = cfg.get_value("eos", "product_name", "IONFALL")
+	init.product_name = cfg.get_value("eos", "product_name", "Black Site 13")
 	init.product_version = BuildInfo.display_string()
 	var res: int = EOS.PlatformSdk.PlatformInterface.initialize(init)
 	if res != EOS.Result.Success and res != EOS.Result.AlreadyConfigured:

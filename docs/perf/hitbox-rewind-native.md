@@ -108,7 +108,7 @@ are built once and reused for all ten pellets.
   tick p99 against the 4 ms budget. That needs the Android build below.
 - **Windows parity**: the parity tests run on Linux only; the Windows DLL
   is built with the same `-ffp-contract=off` x86_64 SSE maths but hasn't
-  been run against the GDScript path on Windows (`IONFALL.exe -- --native-parity`
+  been run against the GDScript path on Windows (`Black Site 13.exe -- --native-parity`
   from a console shows the result).
 - **ARM parity**: on x86_64 the native path and GDScript agree bit for bit.
   On Android the engine is built with clang, which may fuse multiply-adds in

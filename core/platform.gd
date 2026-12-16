@@ -142,7 +142,7 @@ func get_user_arg(flag: String, default: String = "") -> String:
 func acquire_multicast_lock() -> void:
 	_multicast_refs += 1
 	if _multicast_refs == 1:
-		_multicast_lock = _wifi_lock("createMulticastLock", ["ionfall-discovery"])
+		_multicast_lock = _wifi_lock("createMulticastLock", ["blacksite13-discovery"])
 
 
 func release_multicast_lock() -> void:
@@ -156,7 +156,7 @@ func release_multicast_lock() -> void:
 ## saving, which otherwise bunches packets; see decision 0002). No-op elsewhere.
 func set_low_latency_network(enabled: bool) -> void:
 	if enabled and _latency_lock == null:
-		_latency_lock = _wifi_lock("createWifiLock", [WIFI_MODE_FULL_LOW_LATENCY, "ionfall-match"])
+		_latency_lock = _wifi_lock("createWifiLock", [WIFI_MODE_FULL_LOW_LATENCY, "blacksite13-match"])
 	elif not enabled and _latency_lock != null:
 		_latency_lock.call("release")
 		_latency_lock = null

@@ -1,5 +1,5 @@
 extends SceneTree
-## Generates IONFALL's sound effects and ambient music loop (our own
+## Generates Black Site 13's sound effects and ambient music loop (our own
 ## synthesis, no third-party audio; PLAN §4). Deterministic: the same seed
 ## always produces the same files. Output: res://audio/generated/*.wav
 ##

@@ -2,16 +2,16 @@
 # Builds the signed release APK (upload key from outside the repo) and runs
 # the 16 KB page-size checks. Doesn't install anything.
 #
-#   tools/android_release.sh        # → build/android/ionfall.apk
+#   tools/android_release.sh        # → build/android/blacksite13.apk
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-KEYS="${IONFALL_KEYS:-$HOME/.local/share/ionfall-keys/upload-key.env}"
-TOOLCHAIN="$HOME/.local/share/ionfall-toolchain"
+KEYS="${BLACKSITE13_KEYS:-$HOME/.local/share/blacksite13-keys/upload-key.env}"
+TOOLCHAIN="$HOME/.local/share/blacksite13-toolchain"
 export JAVA_HOME="${JAVA_HOME_17:-$TOOLCHAIN/jdk-17}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export PATH="$ANDROID_HOME/platform-tools:$JAVA_HOME/bin:$PATH"
-APK="$ROOT/build/android/ionfall.apk"
+APK="$ROOT/build/android/blacksite13.apk"
 
 set -a; source "$KEYS"; set +a
 cd "$ROOT"

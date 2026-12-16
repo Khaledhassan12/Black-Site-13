@@ -18,10 +18,10 @@ export_one() {  # preset platform-id file
   godot --headless --export-release "$1" "$dir/$3" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | { grep -E "^ERROR" || true; }
   test -f "$dir/$3"
 }
-export_one "Linux" linux ionfall.x86_64
-export_one "Windows" windows IONFALL.exe
+export_one "Linux" linux blacksite13.x86_64
+export_one "Windows" windows "Black Site 13.exe"
 for p in linux windows; do
-  (cd "$OUT/stage/$p" && zip -qr "../../ionfall-$VERSION-$p.zip" .)
+  (cd "$OUT/stage/$p" && zip -qr "../../blacksite13-$VERSION-$p.zip" .)
 done
 rm -rf "$OUT/stage"
 (cd "$OUT" && sha256sum ./*.zip > SHA256SUMS)

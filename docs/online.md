@@ -56,14 +56,14 @@ web and dedicated-server builds never touch it.
 
 - `eos_credentials.cfg` at the project root (git-ignored, exported with
   client builds): product, sandbox, deployment and client IDs plus the
-  client secret from the Epic Developer Portal (product IONFALL, client
-  `ionfall-client`, policy `p2p-client`). Without it online play is hidden.
+  client secret from the Epic Developer Portal, under the `p2p-client`
+  policy. Without it online play is hidden.
 - The EOSG addon is vendored in `addons/epic-online-services-godot/`; see its
   `VENDORED.md` for local changes. Its Linux libraries are rebuilt to run on
   glibc 2.34+ (Ubuntu 22.04).
-- Android: `addons/ionfall_android` adds the EOS AAR and its androidx
+- Android: `addons/blacksite13_android` adds the EOS AAR and its androidx
   dependencies and patches the generated Gradle project at export (core
-  library desugaring, login scheme, `EOSSDK.init`), marked `IONFALL-EOS`.
+  library desugaring, login scheme, `EOSSDK.init`), marked `BLACKSITE13-EOS`.
 
 ## Laptop end-to-end test
 
@@ -87,7 +87,7 @@ Intel Xe laptop, 2026-10-22:
 | Exported Linux release builds (host and joiner), twice | connected; RTT 49 and 66 ms |
 | Joiner starts ~3 s after the host | the new lobby isn't searchable yet; the search retries for up to 10 s, then connects |
 | Unknown code | after ~10 s of retries: "No online game with code ABCDEF", back to the menu |
-| Host on another build (`compat_hash`) | "That game runs a different version of IONFALL" |
+| Host on another build (`compat_hash`) | "That game runs a different version of Black Site 13" |
 | Host quits | client: "Host disconnected", back to the menu |
 
 `--eos-log` prints the EOS SDK's own log (Info level) for debugging.

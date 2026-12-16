@@ -17,7 +17,7 @@ const TEXT_FLOOR := 4.5
 ## Floor for a shape, a bar or a swatch: graphics need 3:1, not 4.5:1.
 const SHAPE_FLOOR := 3.0
 
-var id := ""  ## "ionfall", "morning", "night" or "system"
+var id := ""  ## "blacksite13", "morning", "night" or "system"
 var accent_id := ""  ## "gold", "green", …; "" for Follow System
 var dark := true
 ## Follow System only: where the colours came from ("wallpaper", "accent",

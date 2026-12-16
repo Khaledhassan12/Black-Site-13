@@ -19,7 +19,7 @@ extends RefCounted
 enum Level { DEBUG, INFO, WARN, ERROR }
 const LEVEL_NAMES := ["DEBUG", "INFO", "WARN", "ERROR"]
 const DIR := "user://logs/"  ## the default; Android: the app's external files (LogService)
-const PREFIX := "ionfall_"
+const PREFIX := "blacksite13_"
 const KEEP := 10  ## session logs kept (oldest deleted at start)
 const RECENT := 2000  ## lines kept in memory (the log as text without the file)
 const SESSION_END := "=== session end"

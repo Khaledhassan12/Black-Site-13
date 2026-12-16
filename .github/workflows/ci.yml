@@ -212,16 +212,16 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" \
             timeout 1800 godot --audio-driver Dummy --rendering-driver vulkan \
             --rendering-method mobile \
-            --install-android-build-template --export-$CONFIG "Android" build/android/ionfall.apk 2>&1 | tee export.log
+            --install-android-build-template --export-$CONFIG "Android" build/android/blacksite13.apk 2>&1 | tee export.log
           rm -f "$RUNNER_TEMP/upload.jks"
-          test -f build/android/ionfall.apk
-          unzip -l build/android/ionfall.apk | grep -q "lib/arm64-v8a/libionfall_native"
-          bash tools/check_16kb.sh build/android/ionfall.apk
+          test -f build/android/blacksite13.apk
+          unzip -l build/android/blacksite13.apk | grep -q "lib/arm64-v8a/libblacksite13_native"
+          bash tools/check_16kb.sh build/android/blacksite13.apk
           # The baker's work is proved from the artifact, not from the log:
           # without it every phone compiles every shader itself on every launch.
-          baked=$(unzip -l build/android/ionfall.apk | grep -ci 'shader_cache' || true)
+          baked=$(unzip -l build/android/blacksite13.apk | grep -ci 'shader_cache' || true)
           echo "baked shader cache entries in the APK: $baked"
-          unzip -l build/android/ionfall.apk | grep -i 'shader_cache' | head -3 || true
+          unzip -l build/android/blacksite13.apk | grep -i 'shader_cache' | head -3 || true
           if [ "$baked" -lt 1 ]; then echo "::error::the shader baker produced nothing"; exit 1; fi
           # An editor with a display loads the project's translations, and
           # Godot 4.7.2 logs these three lines for the multi-locale CSV
@@ -235,7 +235,7 @@ jobs:
           fi
           if [ "$CONFIG" = release ]; then
             mkdir -p dist
-            cp build/android/ionfall.apk "dist/ionfall-$VERSION-android-arm64.apk"
+            cp build/android/blacksite13.apk "dist/blacksite13-$VERSION-android-arm64.apk"
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "::warning::No Android upload key secrets: the release has no APK"
           fi
@@ -247,7 +247,7 @@ jobs:
       - name: Report the APK
         run: |
           set -euo pipefail
-          APK=build/android/ionfall.apk
+          APK=build/android/blacksite13.apk
           bytes=$(stat -c%s "$APK")
           listing=$(unzip -v "$APK")
           names=$(unzip -l "$APK")
@@ -301,7 +301,7 @@ jobs:
               --title "CI Android build (latest)" --notes "$NOTES"
           # Every publish names the build it ships, not only the first one.
           gh release edit "$TAG" --notes "$NOTES"
-          gh release upload "$TAG" build/android/ionfall.apk --clobber
+          gh release upload "$TAG" build/android/blacksite13.apk --clobber
 
       - name: Hand the release files on
         if: startsWith(github.ref, 'refs/tags/v') && hashFiles('dist/*') != ''
@@ -315,7 +315,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
-          name: ionfall-${{ github.run_number }}-android
+          name: blacksite13-${{ github.run_number }}-android
           path: build/android/
           retention-days: 3
 
@@ -360,7 +360,7 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" "$D"/* --clobber
           else
             sed "s/{{VERSION}}/$VERSION/g" docs/release/notes-template.md > "$RUNNER_TEMP/notes.md"
-            gh release create "$GITHUB_REF_NAME" --draft --verify-tag ${PRERELEASE:-} --title "IONFALL $VERSION" \
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag ${PRERELEASE:-} --title "Black Site 13 $VERSION" \
               --notes-file "$RUNNER_TEMP/notes.md" --generate-notes "$D"/*
           fi
 

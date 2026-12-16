@@ -74,7 +74,7 @@ const DEFAULTS := {
 		"captions": true,
 	},
 	"appearance": {
-		"mode": "ionfall",  ## ionfall / system / morning / night (ThemeCatalogue.MODES)
+		"mode": "blacksite13",  ## blacksite13 / system / morning / night (ThemeCatalogue.MODES)
 		"accent": "gold",  ## the accent inside that mode (ThemeCatalogue.accents)
 	},
 	"audio": {
@@ -411,7 +411,7 @@ const ANTI_ALIASING := ["auto", "off", "fxaa", "msaa_2x", "msaa_4x"]
 ## (docs/perf/graphics-tiers.md).
 const RENDERERS := ["auto_gpu", "mobile", "forward_plus"]
 ## Set for the one restart into the chosen renderer (_sync_renderer).
-const RENDERER_RESTART_ENV := "IONFALL_RENDERER_RESTART"
+const RENDERER_RESTART_ENV := "BLACKSITE13_RENDERER_RESTART"
 ## Read at startup (project.godot application/config/project_settings_override):
 ## the renderer can't change while the game runs.
 const RENDERER_OVERRIDE := "user://renderer.cfg"

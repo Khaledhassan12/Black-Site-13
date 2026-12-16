@@ -1,5 +1,5 @@
 extends Node
-## IONFALL's look (autoload `UiStyle`): palette, fonts and the project-wide
+## Black Site 13's look (autoload `UiStyle`): palette, fonts and the project-wide
 ## Theme applied to the root window, so every Control inherits it. Built in
 ## code so colours and shapes live in one place. Also gives every Button a
 ## hover tick and a press click (UI bus).

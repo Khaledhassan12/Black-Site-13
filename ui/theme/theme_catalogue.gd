@@ -4,7 +4,7 @@ extends RefCounted
 ## that turn a base colour and an accent into a full Palette.
 ##
 ## Two kinds of theme live here.
-## - Hand-made: Ionfall (the game's gold identity, the default), Morning
+## - Hand-made: the game's gold identity (the default), Morning
 ##   (light) and Night (dark). Each is a base colour plus the accents the owner
 ##   named; `derive` fills in every other role from that pair, so all three are
 ##   built by one set of rules rather than three sets of hexes. The brand's own
@@ -13,19 +13,19 @@ extends RefCounted
 ##   (SystemColors) are mapped to the same roles, in the light or dark variant
 ##   the system reports.
 
-const IONFALL := "ionfall"
+const BLACKSITE13 := "blacksite13"
 const SYSTEM := "system"
 const MORNING := "morning"
 const NIGHT := "night"
-const DEFAULT_MODE := IONFALL
+const DEFAULT_MODE := BLACKSITE13
 ## In the order the settings screen lists them.
-const MODES := [IONFALL, SYSTEM, MORNING, NIGHT]
+const MODES := [BLACKSITE13, SYSTEM, MORNING, NIGHT]
 
 ## Base colour and named accents per mode. `roles` pins any role by hand and
 ## `ink` is the accent's readable step when the fill itself is too bright to
 ## carry a label (Morning's yellow is).
 const THEMES := {
-	IONFALL: {"dark": true, "bg": Color("0a0805"), "accents": {
+	BLACKSITE13: {"dark": true, "bg": Color("0a0805"), "accents": {
 		"gold": {"accent": Color("ffc830"), "roles": {
 			## The 13B gold palette as the brand drew it (commit 23f42bc): its
 			## supporting roles are its own, so the identity does not move.

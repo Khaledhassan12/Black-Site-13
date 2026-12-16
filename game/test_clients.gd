@@ -28,7 +28,7 @@ func _ready() -> void:
 	add_child(gameplay)
 	await get_tree().physics_frame
 	var loadout := Loadouts.ffa()
-	printerr("IONFALL test clients: %d joining %s:%d" % [count, address, port])
+	printerr("Black Site 13 test clients: %d joining %s:%d" % [count, address, port])
 	for i in count:
 		var c := ClientSession.new()
 		c.name = "TestClient%d" % (i + 1)
@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 		var ok := failures.is_empty()
 		for c in clients:
 			ok = ok and c.is_predicting() and c.undecodable_snapshots == 0
-		printerr("IONFALL test clients: %s after %.0f s%s" % ["PASS" if ok else "FAIL", _elapsed,
+		printerr("Black Site 13 test clients: %s after %.0f s%s" % ["PASS" if ok else "FAIL", _elapsed,
 				"" if failures.is_empty() else " (" + "; ".join(failures) + ")"])
 		for c in clients:
 			c.leave()
@@ -91,7 +91,7 @@ func status_line() -> String:
 		rtt = maxf(rtt, c.clock.rtt_ms)
 		max_snapshot = maxi(max_snapshot, c.transport.stats.max_snapshot)
 		bytes_in += c.transport.stats.wire_bytes_in_per_s()
-	return "IONFALL clients: up %ds predicting %d/%d | corrections %d visible %d (%.2f/min/client) snaps %d bad_snapshots %d | max rtt %.0f ms | snapshot max %d B | in %.1f kB/s total | failures %d" % [
+	return "Black Site 13 clients: up %ds predicting %d/%d | corrections %d visible %d (%.2f/min/client) snaps %d bad_snapshots %d | max rtt %.0f ms | snapshot max %d B | in %.1f kB/s total | failures %d" % [
 		int(_elapsed), predicting, clients.size(), corrections, visible, visible / minutes / clients.size(), snaps, bad,
 		rtt, max_snapshot, bytes_in / 1000.0, failures.size()]
 
@@ -99,4 +99,4 @@ func status_line() -> String:
 func _fail(index: int, reason: String) -> void:
 	var line := "client %d %s" % [index + 1, reason]
 	failures.append(line)
-	printerr("IONFALL test clients: " + line)
+	printerr("Black Site 13 test clients: " + line)

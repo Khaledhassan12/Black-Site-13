@@ -1,5 +1,5 @@
 extends SceneTree
-## Generates IONFALL's tiling environment textures (our own work, PLAN §4):
+## Generates Black Site 13's tiling environment textures (our own work, PLAN §4):
 ## panel grid and hazard stripes, used with world triplanar mapping.
 ## Deterministic. Output: res://art/textures/*.png
 ##

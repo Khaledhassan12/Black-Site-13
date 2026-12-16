@@ -1,7 +1,7 @@
 @tool
 class_name WeaponModels
 extends RefCounted
-## Weapon meshes (generated for IONFALL with Meshy, packed by
+## Weapon meshes (generated for Black Site 13 with Meshy, packed by
 ## tools/pack_meshy_glb.py) and how each sits in the first-person view.
 ## Presentation only.
 ##
@@ -10,7 +10,7 @@ extends RefCounted
 ## LENGTH and moves them so every handle sits at REFERENCE_GRIP: the rigs and
 ## the first-person view hold all weapons the same way.
 
-const DIR := "res://art/weapons/ionfall/"
+const DIR := "res://art/weapons/blacksite13/"
 const SOURCE_HALF := 0.95  ## half the source models' length
 ## Where every model's handle sits, in its root's space (the old Kenney pulse
 ## rifle's, which the rigs' grips were tuned on).

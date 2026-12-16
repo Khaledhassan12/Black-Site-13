@@ -1,7 +1,7 @@
 extends Node
 ## Dev tool: renders the Appearance tab in every theme, one PNG each, for the
 ## release notes and for review.
-##   xvfb-run -a godot --path . res://tools/settings_shots.tscn -- --out /tmp/ionfall-shots
+##   xvfb-run -a godot --path . res://tools/settings_shots.tscn -- --out /tmp/blacksite13-shots
 ##
 ## It drives the real settings screen and the real colour engine, so what the
 ## images show is what a player gets: the pick applies immediately, and the

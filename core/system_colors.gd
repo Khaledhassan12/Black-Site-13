@@ -13,14 +13,14 @@ extends RefCounted
 ## implemented on Android, but it resolves the app theme's `colorAccent`, and
 ## the app theme Godot generates is `Theme.DeviceDefault.NoActionBar`, whose
 ## accent is the device's default one and not the wallpaper's. So the app
-## build carries a small Java class (addons/ionfall_android/plugin.gd writes
+## build carries a small Java class (addons/blacksite13_android/plugin.gd writes
 ## it at export time) and this script calls it through JavaClassWrapper.
 ##
 ## Without that class, or below API 31, it falls back to DisplayServer's
 ## accent and base colours and builds the tonal ramps from that one colour.
 ## `source` says which happened and Settings › Appearance shows it.
 
-const JAVA_CLASS := "com.godot.game.IonfallSystemColors"
+const JAVA_CLASS := "com.godot.game.BlackSite13SystemColors"
 ## Tones per ramp: every tenth, which is what the game's roles ask for.
 const RAMPS := [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 ## Group ids in the Java class's triples: (group, tone, ARGB).

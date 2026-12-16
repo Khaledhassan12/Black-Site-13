@@ -1,4 +1,4 @@
-# IONFALL: Project Plan
+# Black Site 13: Project Plan
 
 **Premise:** in orbit above a ruined Earth, the Ion Trials pit soldiers against each other in hard-light arenas aboard a research station. Combatants "fall" into each round as ion-charged teleports, which is also the in-game respawn effect.
 
@@ -321,7 +321,7 @@ LOBBY ──start──▶ LOADING ──all acked / 30 s timeout──▶ COUNT
 **v1.0 scope (revision 4):** players host their own matches on LAN and over the internet (§3.8), so the dedicated server ships in v1.0 as the **exported command-line server that exists today** (`server/server_main.gd`: `--port --name --map --mode --bots --bot-difficulty --friendly-fire --no-discovery`, status lines on stderr, LAN beacons), plus graceful shutdown. Each match restarts on the same map and mode. **Revision 5: no further dedicated-server work is planned.** **After 0.9.1** the owner dropped the separate server downloads: releases ship only the game, and `--server` runs the same server from the Linux or Windows game build (`docs/server.md`); CI smoke-tests the exported Linux game that way on every map and mode. The rest of this section (`server.cfg`, rotation, standalone/managed modes, admin console, rotating logs, systemd/Docker) is kept only as a record of the earlier design.
 
 - **Detection**: server mode starts when the build has the `dedicated_server` feature tag, or when the user argument `--server` is passed after `--`. `--headless` alone does not select server logic
-- **Launch**: `ionfall_server --headless -- --server --config server.cfg [--port N --name X --max-combatants N --map M --mode M]`
+- **Launch**: `blacksite13_server --headless -- --server --config server.cfg [--port N --name X --max-combatants N --map M --mode M]`
 - **Export** *(superseded after 0.9.1: no server presets, the game build runs `--server`)*: Godot *dedicated server* export presets for Linux x86_64 and Windows (Linux arm64 is a stretch goal). Visual resources use **Strip Visuals** placeholders. Audio and presentation are kept out of the server by the gameplay/presentation scene split (§3.1) rather than relying on automatic stripping. The **exported** server is tested with every map, weapon and mode, not just the editor in headless mode
 - **`server.cfg`**: name, port, max combatants (2–64, `--max-combatants`), password, map/mode rotation, score/time limits, bot fill (count + difficulty), team balance, idle kick. The tick rate is **fixed at 60** (not configurable in v1.0)
 - **Two run modes**:
@@ -497,7 +497,7 @@ The Mi 11X at lower render scale only tests **scalable GPU settings**. It doesn'
 | Identifier | Example | Purpose |
 |---|---|---|
 | Release version | `0.4.2` (semver) | Shown to players |
-| **Artifact ID** | `ionfall-0.4.2-android-arm64-release-ci1287+abc1234` | Unique per built file: version, platform, architecture, configuration, CI run number, git hash |
+| **Artifact ID** | `blacksite13-0.4.2-android-arm64-release-ci1287+abc1234` | Unique per built file: version, platform, architecture, configuration, CI run number, git hash |
 | Android `versionCode` | `major×1,000,000 + minor×10,000 + patch×100 + build` (minor, patch, build each 0–99) | Monotonic Play ordering, fits Android's limit |
 | Protocol version | integer, bumped on any wire change | Network compatibility |
 | **Compatibility hash** (`compat_hash`) | hash over: simulation and net scripts (`sim/`, `net/`, `modes/`, `bots/`), addons they use, physics settings and backend, `WeaponData`, `MovementConfig`, mode rules, maps' gameplay scenes and collision | Prevents playing with different simulation code or data |
@@ -549,7 +549,7 @@ The Mi 11X at lower render scale only tests **scalable GPU settings**. It doesn'
   2. **ZIP alignment**: generate the device APKs from the AAB with `bundletool build-apks`, then check each with `zipalign -c -P 16 -v 4 <apk>`
   3. **Runtime**: install and run on a 16 KB-page environment (Android 15+ 16 KB emulator image with the x86_64 test build, or a real 16 KB-capable device)
 - **Target SDK**: whatever Play requires at submission time (reported as API 36+ for new apps/updates as of Oct 2026; *re-verify at submission*)
-- **Application ID: `io.github.lunavael_studios.ionfall`** (fixed; it can never change after the first Play upload). Name/trademark clearance for "IONFALL" happens **before** final logo/store art
+- **Application ID: `io.github.khaledhassan.blacksite13`** (fixed; it can never change after the first Play upload). Name/trademark clearance for "Black Site 13" happens **before** final logo/store art
 - **Signing**: an **upload key** (ours) plus the **Play App Signing** key (Google's). The upload key and its passwords go in a password manager **plus** an encrypted offline backup in a second location, never in the repo. CI uses secrets only for release builds. One named owner holds the developer account credentials
 - **Play checklist (before the first test release, M6)**:
   - Current target-SDK policy met
@@ -737,9 +737,9 @@ Each milestone has exit criteria. **No durations are estimated until M1 is compl
 |---|---|
 | Engine | Godot 4.7.2-stable (upgrade policy §3.18) |
 | Test devices | Use the 1–2 devices on hand for now (Mi 11X + dev PC). Min-spec phone and iGPU laptop are needed before the public Play release (M6) |
-| Application ID | `io.github.lunavael_studios.ionfall` |
+| Application ID | `io.github.khaledhassan.blacksite13` |
 | Repository / CI | GitHub, with GitHub Actions for CI and export builds |
 | Visual identity | Approved: white/gray station panels, ion-cyan accents, teams cyan vs orange + shape markers; logo = falling ion streak |
 | Web support | Post-v1.0 web client; architecture kept feasible (§3.20) |
 
-**Remaining:** name the second test device if one is available; trademark/name check for "IONFALL" before final store art.
+**Remaining:** name the second test device if one is available; trademark/name check for "Black Site 13" before final store art.

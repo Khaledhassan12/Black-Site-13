@@ -1,4 +1,4 @@
-# EOSG 2.3.1 (vendored for IONFALL, decision 0005)
+# EOSG 2.3.1 (vendored for Black Site 13, decision 0005)
 
 Source: https://github.com/3ddelano/epic-online-services-godot release 2.3.1
 (MIT, see LICENSE.md). Bundles Epic's EOS SDK binaries, used under Epic's
@@ -9,7 +9,7 @@ Local changes:
   release (not debug) wrapper libraries for the
   Linux x86_64, Windows x86_64 and Android are kept; `eosg.gdextension` maps
   debug builds to them too (saves ~60 MB of LFS). The `heos/`
-  helpers, runtime autoload and editor plugin are removed; IONFALL calls the
+  helpers, runtime autoload and editor plugin are removed; Black Site 13 calls the
   EOS interfaces directly from `net/online/eos_backend.gd` and registers its
   own `EOSGRuntime` (`net/online/eos_runtime.gd`).
 - `eos.gd`: one default reading `HAuth.product_user_id` now reads

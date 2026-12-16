@@ -1,4 +1,4 @@
-# 0007: The colour engine - Ionfall, Follow System, Morning and Night
+# 0007: The colour engine - Gold, Follow System, Morning and Night
 
 - **Status:** accepted (2026-12-16)
 - **Context:** the 13B gold palette (commit 23f42bc) lived as constants in
@@ -23,7 +23,7 @@
   under `ui/`, `game/` or `modes/` writes a colour of its own:
   `tools/check_colours.py` fails the build on one (CI runs it beside the layer
   check).
-- **The list is Ionfall, Follow System, Morning, Night.** Gold stays, first
+- **The list is Gold, Follow System, Morning, Night.** Gold stays, first
   and default, because a player who picks Morning has to be able to get back
   to the brand theme. Morning and Night are built by one rule set
   (`ThemeCatalogue.derive`) from their own base colour and accent: surfaces,
@@ -37,8 +37,8 @@
   own `DynamicColors` reads. Godot cannot reach them: `DisplayServer.get_accent_color()`
   on Android resolves the app theme's `colorAccent`, and the app theme Godot
   generates is `Theme.DeviceDefault.NoActionBar`, whose accent is the device's
-  default, not the wallpaper's. So `addons/ionfall_android/plugin.gd` writes a
-  small Java class (`com.godot.game.IonfallSystemColors`) into the generated
+  default, not the wallpaper's. So `addons/blacksite13_android/plugin.gd` writes a
+  small Java class (`com.godot.game.BlackSite13SystemColors`) into the generated
   Android build at export time, and `core/system_colors.gd` calls it through
   `JavaClassWrapper`. The palettes map onto the game's roles by Material 3's
   own role picks: primary from accent1 tone 40/80, surfaces from the neutral
@@ -48,7 +48,7 @@
 - **Three states, and the screen says which.** `wallpaper` (the phone's real
   Material You palettes), `accent` (one colour the system reports, which is
   what a phone below Android 12 or a desktop gives) and `none` (the platform
-  reports nothing, so Follow System falls back to Ionfall and says so).
+  reports nothing, so Follow System falls back to the gold theme and says so).
   Settings > Appearance prints it in plain words: "From your wallpaper",
   "From your system accent", "This device does not share its colours".
 - **A change is one step, and it survives a restart.** The setting is
@@ -78,7 +78,7 @@ colours against the team plate. Measured by `tools/theme_table.gd`.
 
 | theme | text | dim | accent label | on accent | warn | danger | good | health |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ionfall/gold dark | 16.51 | 6.87 | 11.81 | 13.56 | 10.01 | 5.19 | 9.34 | 16.51 |
+| blacksite13/gold dark | 16.51 | 6.87 | 11.81 | 13.56 | 10.01 | 5.19 | 9.34 | 16.51 |
 | morning/green light | 15.81 | 7.08 | 4.90 | 5.35 | 5.17 | 5.99 | 5.17 | 15.81 |
 | morning/yellow light | 15.81 | 7.09 | 5.71 | 13.15 | 5.16 | 5.97 | 5.16 | 15.81 |
 | morning/red light | 15.80 | 7.11 | 5.11 | 5.62 | 5.13 | 5.95 | 5.13 | 15.80 |
@@ -98,7 +98,7 @@ colours against the team plate. Measured by `tools/theme_table.gd`.
 
 | theme | team colours on the team plate (min / worst team) | pairs closer than 0.06 |
 | --- | --- | --- |
-| ionfall/gold dark | 5.37 (red) | none |
+| blacksite13/gold dark | 5.37 (red) | none |
 | morning/green light | 5.11 (red) | none |
 | morning/yellow light | 5.14 (red) | none |
 | morning/red light | 5.17 (red) | none |
@@ -122,9 +122,10 @@ darkened #7A5C00 (5.71:1), because no yellow reads at 4.5:1 on white.
 
 ## The name is a ladder, not one string
 
-The game is **Black Site 13** (it shipped as IONFALL; the owner renamed it on
-2026-12-16). One name does not fit every surface, so there are five forms, all
-in `locale/strings.csv` so they are translatable and changeable in one place.
+The game is **Black Site 13**. It shipped under a different name until
+2026-12-16, and that name no longer appears anywhere in this repository. One
+name does not fit every surface, so there are five forms, all in
+`locale/strings.csv` so they are translatable and changeable in one place.
 Nothing writes the name as a literal.
 
 | form | key | reads | where |
@@ -135,15 +136,23 @@ Nothing writes the name as a literal.
 | Compact | `NAME_COMPACT` | BS13 | where two letters and two digits fit and nothing else does |
 | Mark | `NAME_MARK` | 13B | the logo, the icon and the splash artwork. Drawn and approved: do not redraw it |
 
-Two things do **not** change with the name, and both are deliberate:
-- the Android applicationId is `io.github.lunavael_studios.blacksite13`. It did
+Three names in the project are not the game's, and each one is deliberate:
+- the Android applicationId is `io.github.khaledhassan.blacksite13`. It did
   change with the rename (the game was not published, so no install was
   stranded); it must not change again, because a published package id cannot.
-- the GitHub repository is still `Lunavael-Studios/IONFALL`: the release
-  assets, the APK URL, the updater and the Pages site all point at it. Internal
-  file paths and class names that say `ionfall` stay too — they are invisible
-  to players, and renaming them would collide with everything for no gain. The
-  theme mode id `ionfall` is one of those: the player sees `NAME_MEDIUM`.
+- the release signing certificate's subject still reads `O=Lunavael Studios`.
+  That is baked into a certificate that has already signed every install: it
+  cannot change without a new key, and no installed copy could take a build
+  from a new key as an update. It stays until the app moves to Play App
+  Signing.
+- the GitHub repository is still named `IONFALL`. Renaming it is a repository
+  setting rather than a file, and the updater's repository constant, the
+  release URLs and the Pages address follow it; until it is renamed, those
+  URLs keep the old name.
+
+Everything inside the repository says `blacksite13`: the file paths, the
+package directories, the class names, the native library, the deep-link
+scheme, the environment variables and the theme mode id.
 
 ## What this does not do
 
@@ -159,5 +168,5 @@ Two things do **not** change with the name, and both are deliberate:
   seen until the next return.
 - The engine does not theme the 3D world: maps, characters and effects keep
   their own materials. That is the art, not the UI.
-- The default theme is unchanged from 13B. Ionfall's roles are the values
-  commit 23f42bc shipped, so the gold look is what it was.
+- The default theme is unchanged from 13B: its roles are the values commit
+  23f42bc shipped, so the gold look is what it was.

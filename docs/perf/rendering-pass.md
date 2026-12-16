@@ -13,7 +13,7 @@ The mesh changes are stored as assets (Git LFS), each with the tool that
 rebuilds it:
 - the maps' meshes carry the material fixes. `tools/bake_map_materials.gd`
   converted them in place, and the map builders now convert as they save;
-- the weapon stand-ins are `art/weapons/ionfall/<model>_far.res`, built by
+- the weapon stand-ins are `art/weapons/blacksite13/<model>_far.res`, built by
   `tools/bake_weapon_proxies.gd`;
 - the characters' third-person meshes are
   `art/characters/meshy/<c>/<c>_reduced_mesh.res`, built by

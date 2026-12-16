@@ -24,10 +24,10 @@ var _sim_ms := FrameStats.new(600)  ## of which world.step()
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false  # shutdown() quits after telling the clients
-	_stop_file = Platform.get_user_arg("--stop-file", OS.get_executable_path().get_base_dir().path_join("ionfall_server.stop"))
+	_stop_file = Platform.get_user_arg("--stop-file", OS.get_executable_path().get_base_dir().path_join("blacksite13_server.stop"))
 	if FileAccess.file_exists(_stop_file):
 		DirAccess.remove_absolute(_stop_file)  # left over from a crash
-	printerr("IONFALL server %s starting (engine %s, compat %s, native rewind %s)" % [
+	printerr("Black Site 13 server %s starting (engine %s, compat %s, native rewind %s)" % [
 		BuildInfo.display_string(), BuildInfo.engine_version, BuildInfo.compat_hash,
 		"on" if ClassDB.class_exists(&"HitboxRewindNative") else "off",
 	])
@@ -53,7 +53,7 @@ func _ready() -> void:
 	var err := server.start(port, MOVEMENT, loadout, gameplay.spawn_points(), gameplay.pickup_spots(), null,
 			gameplay.flag_bases())
 	if err != OK:
-		printerr("IONFALL server: could not listen on UDP port %d: %s" % [port, error_string(err)])
+		printerr("Black Site 13 server: could not listen on UDP port %d: %s" % [port, error_string(err)])
 		get_tree().quit(1)
 		return
 	var nav := BotNavigation.new()
@@ -68,21 +68,21 @@ func _ready() -> void:
 		_step_ms.add(server.last_step_usec / 1000.0)
 		_sim_ms.add(server.last_sim_usec / 1000.0))
 	server.phase_changed.connect(func(p: int) -> void:
-		printerr("IONFALL server: phase %s (match %08x)" % [MatchPhase.label_key(p), server.match_id]))
+		printerr("Black Site 13 server: phase %s (match %08x)" % [MatchPhase.label_key(p), server.match_id]))
 	server.transport.peer_joined.connect(func(id: int) -> void:
 		var c: ServerSession.Client = server.clients.get(id)
-		printerr("IONFALL server: player joined: %s (id %d)" % [c.name if c else "?", c.player_id if c else 0]))
+		printerr("Black Site 13 server: player joined: %s (id %d)" % [c.name if c else "?", c.player_id if c else 0]))
 	server.transport.peer_left.connect(func(id: int) -> void:
-		printerr("IONFALL server: peer %d left" % id))
-	var server_name := Platform.get_user_arg("--name", "IONFALL server")
+		printerr("Black Site 13 server: peer %d left" % id))
+	var server_name := Platform.get_user_arg("--name", "Black Site 13 server")
 	if not Platform.user_args.has("--no-discovery"):
 		var advertiser := Discovery.Advertiser.new()
 		advertiser.beacon_source = server.beacon.bind(server_name, true, port)
 		add_child(advertiser)
 	_started_ms = Time.get_ticks_msec()
-	printerr("IONFALL server listening on UDP port %d with %d bots" % [port, bots])
+	printerr("Black Site 13 server listening on UDP port %d with %d bots" % [port, bots])
 	if Platform.user_args.has("--smoke-test"):
-		printerr("IONFALL server smoke test OK")
+		printerr("Black Site 13 server smoke test OK")
 		get_tree().quit(0)
 
 
@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 ## Graceful shutdown (PLAN §3.5.2): the clients are told first, so they
 ## leave with a clear message instead of timing out, then the server quits.
 ## Triggered by a close request or the stop file: Godot doesn't hand Unix
-## signals to scripts, so `ionfall_server.sh` turns Ctrl+C / SIGTERM into
+## signals to scripts, so `blacksite13_server.sh` turns Ctrl+C / SIGTERM into
 ## the stop file (`--stop-file PATH`, default next to the executable).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -117,11 +117,11 @@ func shutdown() -> void:
 		get_tree().quit()
 		return
 	_stopping = true
-	printerr("IONFALL server: shutting down (%d clients)" % server.clients.size())
+	printerr("Black Site 13 server: shutting down (%d clients)" % server.clients.size())
 	server.notify_clients(Protocol.Notice.SERVER_SHUTDOWN)
 	await get_tree().create_timer(0.5).timeout  # let the notice leave
 	server.transport.close()
-	printerr("IONFALL server: stopped")
+	printerr("Black Site 13 server: stopped")
 	get_tree().quit()
 
 
@@ -131,7 +131,7 @@ func status_line() -> String:
 	var per_client := PackedStringArray()
 	for c: ServerSession.Client in server.clients.values():
 		per_client.append("%s rtt %.0f buf %.1f/%.1f stalled %d synth %d view_anom %d" % [c.name, c.rtt_ms, c.buffer_avg, c.target_buffer, c.stalled, c.synthesized, c.view_anomalies])
-	return "IONFALL status: up %ds tick %d phase %s clients %d players %d | out %.1f kB/s in %.1f kB/s | snapshot max %d B | anomalies %d ingress_drops %d | step p50 %.2f p99 %.2f ms (sim p50 %.2f p99 %.2f) | rss %.0f MiB" % [
+	return "Black Site 13 status: up %ds tick %d phase %s clients %d players %d | out %.1f kB/s in %.1f kB/s | snapshot max %d B | anomalies %d ingress_drops %d | step p50 %.2f p99 %.2f ms (sim p50 %.2f p99 %.2f) | rss %.0f MiB" % [
 		(Time.get_ticks_msec() - _started_ms) / 1000, server.world.tick, MatchPhase.label_key(server.phase),
 		server.clients.size(), server.world.players.size(), st.wire_bytes_out_per_s() / 1000.0,
 		st.wire_bytes_in_per_s() / 1000.0, st.max_snapshot, server.anomalies, server.transport.ingress_drops,

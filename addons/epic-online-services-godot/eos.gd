@@ -737,7 +737,7 @@ class Stats:
 
 
 
-class PlatformSdk:  # IONFALL: renamed from Platform, which clashes with our Platform autoload
+class PlatformSdk:  # Black Site 13: renamed from Platform, which clashes with our Platform autoload
 	enum PlatformFlags {
 		None = 0x0,
 		LoadingInEditor = 0x00001,
@@ -3455,7 +3455,7 @@ class RTCAudio:
 		func _init():
 			super._init("SendAudioOptions")
 
-		var local_user_id: String = EOSGRuntime.local_product_user_id  # IONFALL: was HAuth.product_user_id (helpers removed)
+		var local_user_id: String = EOSGRuntime.local_product_user_id  # Black Site 13: was HAuth.product_user_id (helpers removed)
 		var room_name: String
 		var frames: PackedInt32Array
 		var sample_rate = 48000

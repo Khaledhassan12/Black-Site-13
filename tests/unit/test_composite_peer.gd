@@ -152,10 +152,10 @@ func test_backed_up_stream_coalesces_then_resyncs_then_drops() -> void:
 ## Under TCP loss (PLAN §3.20 rule 4). Run inside a network namespace with
 ## netem on loopback, e.g.:
 ##   unshare -rn sh -c 'ip link set lo up; tc qdisc add dev lo root netem delay 40ms loss 2%;
-##       IONFALL_NETEM=1 godot --headless -s addons/gut/gut_cmdln.gd -gconfig=.gutconfig.json \
+##       BLACKSITE13_NETEM=1 godot --headless -s addons/gut/gut_cmdln.gd -gconfig=.gutconfig.json \
 ##       -gselect=test_composite_peer.gd -gunit_test_name=tcp_loss -gexit'
 func test_browser_stays_playable_under_tcp_loss() -> void:
-	if OS.get_environment("IONFALL_NETEM") != "1":
+	if OS.get_environment("BLACKSITE13_NETEM") != "1":
 		pass_test("needs netem (see the comment above)")
 		return
 	var browser := _join(true, "Browser")

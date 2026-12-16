@@ -2,7 +2,7 @@
 class_name MeshyRig
 extends ArmoredRig
 ## The selectable characters (Sentinel, Vanguard, Operative, Spacer):
-## models generated for IONFALL with Meshy and auto-rigged by Meshy (24-bone
+## models generated for Black Site 13 with Meshy and auto-rigged by Meshy (24-bone
 ## humanoid, centimetres, A- or T-pose), plus 30 finger bones added by
 ## tools/rig_meshy_fingers.gd. They reuse ArmoredRig's AnimationTree with the
 ## Universal Animation Library clips, retargeted in model space: each bone

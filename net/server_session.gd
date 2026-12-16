@@ -706,7 +706,7 @@ func _end_match(lead: int) -> void:
 
 func _validate_hello(id: int, hello: Dictionary) -> String:
 	if hello.magic != Protocol.MAGIC:
-		return "not an IONFALL client"
+		return "not a Black Site 13 client"
 	if hello.version != Protocol.VERSION:
 		return "protocol mismatch (server %d, client %d)" % [Protocol.VERSION, hello.version]
 	if hello.compat != BuildInfo.compat_hash:

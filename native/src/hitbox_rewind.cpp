@@ -8,7 +8,7 @@
 
 using namespace godot;
 
-namespace ionfall {
+namespace blacksite13 {
 
 namespace {
 
@@ -247,4 +247,4 @@ void HitboxRewindNative::_bind_methods() {
 	ClassDB::bind_static_method("HitboxRewindNative", D_METHOD("intersect", "feet", "stance", "from", "dir", "max_dist"), &HitboxRewindNative::intersect);
 }
 
-} // namespace ionfall
+} // namespace blacksite13

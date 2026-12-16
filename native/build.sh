@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the IONFALL native extension. Usage: native/build.sh [linux] [windows] [android]
+# Builds the Black Site 13 native extension. Usage: native/build.sh [linux] [windows] [android]
 # (default: linux). Windows is cross-compiled with mingw-w64 (posix threads);
 # android builds arm64 and x86_64 (the emulator's) with the pinned NDK under
 # $ANDROID_HOME (NDK r28+ aligns to 16 KB pages, PLAN §3.18).
@@ -8,7 +8,7 @@
 # debug/release tag, so the editor, debug and release exports all load them.
 #
 # The extension is opt-in: nothing in the repo loads it until this script
-# writes native/bin/ionfall_native.gdextension, listing every library in
+# writes native/bin/blacksite13_native.gdextension, listing every library in
 # native/bin/. Without it the game runs the GDScript code (always the case on
 # the web, PLAN §3.17 browser rule).
 set -euo pipefail
@@ -56,19 +56,19 @@ done
 
 # Every library built so far, so separate runs add up.
 LIBRARIES=""
-for lib in bin/libionfall_native.*.template_release.*.so bin/libionfall_native.*.template_release.*.dll; do
+for lib in bin/libblacksite13_native.*.template_release.*.so bin/libblacksite13_native.*.template_release.*.dll; do
 	[ -e "$lib" ] || continue
 	f="$(basename "$lib")"
-	rest="${f#libionfall_native.}"           # linux.template_release.x86_64.so
+	rest="${f#libblacksite13_native.}"           # linux.template_release.x86_64.so
 	os="${rest%%.*}"
 	arch="${rest#*.template_release.}"; arch="${arch%.*}"
 	LIBRARIES+="$os.$arch = \"res://native/bin/$f\""$'\n'
 done
 
-cat > bin/ionfall_native.gdextension <<EOF
+cat > bin/blacksite13_native.gdextension <<EOF
 [configuration]
 
-entry_symbol = "ionfall_native_init"
+entry_symbol = "blacksite13_native_init"
 compatibility_minimum = "4.5"
 
 [libraries]

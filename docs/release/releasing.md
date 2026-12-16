@@ -13,32 +13,35 @@ the version.
 
    `v1.0` means 1.0.0. A suffix such as `v1.0.0-rc2` makes a pre-release of
    1.0.0.
-3. CI (`.github/workflows/ci.yml`) runs the tests, builds every platform with
+3. CI (`.github/workflows/ci.yml`) runs the tests, builds the Android APK with
    that version (and the matching Android versionCode), smoke-tests the
    exported game as a server (`--server`) on every map and mode, and creates a **draft** release
    with:
-   - `ionfall-<version>-{linux,windows,web}.zip`
-   - `ionfall-<version>-android-arm64.apk` (only when the Android upload key secrets are set, see below)
+   - `blacksite13-<version>-android-arm64.apk` (only when the Android upload key secrets are set, see below)
    - `SHA256SUMS`
+
+   Android is the only platform CI builds, so it is the only download a release
+   carries. Desktop and web builds are made by hand with
+   `tools/package_release.sh` and the Web preset.
 
    The notes start from `docs/release/notes-template.md` plus GitHub's list
    of merged pull requests.
 4. Open the draft on the Releases page, write the "What's new" section and
    **Publish**.
-5. Publishing deploys GitHub Pages (`.github/workflows/pages.yml`): the
-   browser game at `/play/` becomes the new web build and the landing page's
-   download links point at the new files. The README links to the latest
-   release, so nothing needs editing.
+5. Nothing else deploys: there is no Pages workflow in this repository yet, so
+   the `site/` folder is not published from here. Turning that on (Pages →
+   GitHub Actions, plus a workflow that builds the web export into `site/`) is
+   still to do.
 
 Re-running CI on the same tag replaces the draft's files.
 
 ## One-time setup: Android signing in CI
 
 Without these secrets a tag's release has no APK (CI warns).
-They're the Play **upload key** from `~/.local/share/ionfall-keys/`; set
+They're the Play **upload key** from `~/.local/share/blacksite13-keys/`; set
 them yourself (never commit them):
 
-    gh secret set ANDROID_UPLOAD_KEYSTORE_BASE64 < <(base64 -w0 ~/.local/share/ionfall-keys/ionfall-upload.jks)
+    gh secret set ANDROID_UPLOAD_KEYSTORE_BASE64 < <(base64 -w0 ~/.local/share/blacksite13-keys/<upload keystore>.jks)
     gh secret set ANDROID_UPLOAD_KEY_ALIAS      # the GODOT_ANDROID_KEYSTORE_RELEASE_USER value
     gh secret set ANDROID_UPLOAD_KEY_PASSWORD   # the GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD value
 
@@ -46,9 +49,17 @@ The EOS secrets (online play) are already set.
 
 ### The signing key is permanent
 
-CI signs every Android release with one key, alias `ionfall`
-(`CN=Black Site 13, O=Lunavael Studios, C=EG`, valid until 2054). Its certificate
-SHA-256 is
+CI signs every Android release with one key. The keystore's key alias is
+whatever `ANDROID_UPLOAD_KEY_ALIAS` holds, and its certificate reads
+`CN=Black Site 13, O=Lunavael Studios, C=EG`, valid until 2054.
+
+Both of those names are inside the keystore, not in this repository: the
+subject is part of the certificate that has already signed every install, and
+changing it means a new key, which no phone that has the app could take as an
+update. So the certificate keeps the studio name the key was made under until
+the app moves to Play App Signing or is uninstalled everywhere. The alias can
+be renamed with `keytool -changealias` without touching the certificate; then
+update the secret. Its certificate SHA-256 is
 
     F5:D7:B8:B7:69:66:C3:74:E6:4D:2C:68:54:0F:00:74:B4:5A:2A:5D:D9:AC:03:69:4C:A2:38:B2:71:FB:67:61
 

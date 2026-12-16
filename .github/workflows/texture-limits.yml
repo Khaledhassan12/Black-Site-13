@@ -47,7 +47,7 @@ jobs:
 
           const OUT_DEFAULT := "/tmp/texture_check.png"
           const WARM_FRAMES := 90
-          const WEAPON := "res://art/weapons/ionfall/pulse_rifle.glb"
+          const WEAPON := "res://art/weapons/blacksite13/pulse_rifle.glb"
           const CHARACTER := "res://art/characters/meshy/operative/operative.glb"
 
           var _frames := 0

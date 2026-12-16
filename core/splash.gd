@@ -18,7 +18,7 @@ extends CanvasLayer
 ## one-file swap: drop the real asset here and both the engine splash
 ## (project.godot, application/boot_splash/image) and this screen use it.
 const IMAGE := "res://art/splash/boot_splash.png"
-## The boot is the brand's own moment: it draws in the Ionfall palette even
+## The boot is the brand's own moment: it draws in the gold palette even
 ## when the player picked another theme, because the palette is not resolved
 ## yet (Settings loads after this autoload). The colours come from the
 ## catalogue rather than from here, so there is one place to change them.

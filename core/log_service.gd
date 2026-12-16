@@ -23,7 +23,7 @@ func _enter_tree() -> void:
 	if lvl != -1 and lvl + 1 < args.size():
 		Log.level = Log.level_from_name(args[lvl + 1])
 	var previous := Log.open(_android_log_dir())
-	Log.i("log", "IONFALL session log %s (level %s)" % [ProjectSettings.globalize_path(Log.path) if not Log.path.is_empty()
+	Log.i("log", "Black Site 13 session log %s (level %s)" % [ProjectSettings.globalize_path(Log.path) if not Log.path.is_empty()
 			else "(console only)", Log.LEVEL_NAMES[Log.level]])
 	if not previous.is_empty():
 		if Log.ended_cleanly(previous):
@@ -199,7 +199,7 @@ static func _cpu_name() -> String:
 
 ## The session header: what a bug report needs to know about this run.
 func _system_info() -> void:
-	Log.i("sys", "IONFALL %s, artifact %s, protocol %d, engine %s, %s build" % [BuildInfo.display_string(),
+	Log.i("sys", "Black Site 13 %s, artifact %s, protocol %d, engine %s, %s build" % [BuildInfo.display_string(),
 			BuildInfo.artifact_id, BuildInfo.protocol_version, BuildInfo.engine_version,
 			"debug" if OS.is_debug_build() else "release"])
 	Log.i("sys", "%s %s %s on %s, %s (%d threads), locale %s" % [OS.get_name(), OS.get_distribution_name(), OS.get_version(), OS.get_model_name(),

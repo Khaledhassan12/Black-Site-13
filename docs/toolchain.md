@@ -25,10 +25,14 @@ Every version here is pinned (PLAN §3.18). Change one only on a branch, then re
 | Path | Contents |
 |---|---|
 | `~/.local/bin/godot` | Symlink to the pinned editor |
-| `~/.local/share/ionfall-toolchain/` | Godot editor, JDK 17, bundletool, verified downloads |
+| `~/.local/share/blacksite13-toolchain/` | Godot editor, JDK 17, bundletool, verified downloads |
 | `~/.local/share/godot/export_templates/4.7.2.stable/` | Export templates |
 | `~/Android/Sdk/` | Android SDK (`cmdline-tools/latest`, platform, build-tools, NDK) |
-| `~/.local/share/ionfall-keys/` | **Upload keystore + passwords. Never in the repo.** Back up to a password manager and an encrypted offline copy |
+| `~/.local/share/blacksite13-keys/` | **Upload keystore + passwords. Never in the repo.** Back up to a password manager and an encrypted offline copy |
+
+Both folders were renamed with the game on 2026-12-16. A machine set up before
+then still has them under their old names: move them once (`mv`) and every
+script here finds them again.
 
 ## Common commands
 
@@ -37,18 +41,18 @@ godot --headless --import                                              # import 
 godot --headless -s addons/gut/gut_cmdln.gd -gconfig=.gutconfig.json   # unit tests
 python3 tools/check_layers.py                                          # simulation/presentation split
 python3 tools/write_build_info.py --platform linux --arch x86_64 --config release
-godot --headless --export-release "Linux" build/linux/ionfall.x86_64
+godot --headless --export-release "Linux" build/linux/blacksite13.x86_64
 
 # Dedicated server
-godot --headless --export-release "Linux" build/linux/ionfall.x86_64
-build/linux/ionfall.x86_64 --headless -- --server --smoke-test
+godot --headless --export-release "Linux" build/linux/blacksite13.x86_64
+build/linux/blacksite13.x86_64 --headless -- --server --smoke-test
 
 # Signed release APK, with the 16 KB checks (no install):
 #   tools/android_release.sh
 # Signed release APK (loads the upload key from outside the repo)
-set -a; source ~/.local/share/ionfall-keys/upload-key.env; set +a
-godot --headless --export-release "Android" build/android/ionfall.apk
-tools/check_16kb.sh build/android/ionfall.apk
+set -a; source ~/.local/share/blacksite13-keys/upload-key.env; set +a
+godot --headless --export-release "Android" build/android/blacksite13.apk
+tools/check_16kb.sh build/android/blacksite13.apk
 ```
 
 ## Installing on the Mi 11X (wireless debugging)
@@ -56,14 +60,14 @@ tools/check_16kb.sh build/android/ionfall.apk
 1. Phone: Developer options → **Wireless debugging** on, **Install via USB** on (MIUI requires it even for wireless installs).
 2. Wireless debugging → *Pair device with pairing code*, then on the PC: `adb pair <ip>:<pairing-port> <code>` (once per PC).
 3. Connect: `adb mdns services` shows the `_adb-tls-connect` address; `adb connect <ip>:<port>`.
-4. Install the signed release APK with one command: `tools/android_install.sh` (exports, installs and launches; `--no-export` reuses the last APK). Manual equivalent: `adb -s <ip>:<port> install -r build/android/ionfall.apk`.
+4. Install the signed release APK with one command: `tools/android_install.sh` (exports, installs and launches; `--no-export` reuses the last APK). Manual equivalent: `adb -s <ip>:<port> install -r build/android/blacksite13.apk`.
    Approve MIUI's install prompt on the phone. `INSTALL_FAILED_USER_RESTRICTED` means the prompt was declined or "Install via USB" is off.
 5. If the adb server restarts, the wireless connection drops: re-run step 3 (no re-pairing needed). Godot kills adb after every export unless the editor setting `export/android/shutdown_adb_on_exit` is `false` (set on this machine).
 
 ## Android emulator (16 KB runtime check)
 
-- AVD `ionfall_api36_16k`: `system-images;android-36;google_apis_ps16k;x86_64` (Android 16, 16 KB pages, `PAGE_SIZE=16384`), Pixel 7 profile (2400×1080). Uses the **Android Test** build (includes x86_64).
-- Start: `~/Android/Sdk/emulator/emulator -avd ionfall_api36_16k -no-snapshot -gpu swiftshader_indirect`
+- AVD `blacksite13_api36_16k`: `system-images;android-36;google_apis_ps16k;x86_64` (Android 16, 16 KB pages, `PAGE_SIZE=16384`), Pixel 7 profile (2400×1080). Uses the **Android Test** build (includes x86_64).
+- Start: `~/Android/Sdk/emulator/emulator -avd blacksite13_api36_16k -no-snapshot -gpu swiftshader_indirect`
 - **What it verifies:** the signed APK installs, its native libraries load on a 16 KB-page kernel, and Godot's main loop starts. That's the 16 KB runtime check (PLAN §3.18).
 - **What it can't verify on this dev machine:** rendering. The desktop runs over TigerVNC, so:
   - `-gpu host` crashes the emulator (`kvm run failed Bad address`) when Vulkan starts.

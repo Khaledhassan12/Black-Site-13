@@ -15,7 +15,7 @@
 
 #include <unordered_map>
 
-namespace ionfall {
+namespace blacksite13 {
 
 class HitboxRewindNative : public godot::RefCounted {
 	GDCLASS(HitboxRewindNative, godot::RefCounted)
@@ -67,4 +67,4 @@ private:
 	bool sample_entry(int net_id, double view_tick, Entry &out) const;
 };
 
-} // namespace ionfall
+} // namespace blacksite13

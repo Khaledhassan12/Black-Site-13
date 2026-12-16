@@ -58,7 +58,7 @@ var _online_error: String = ""
 var _listing: bool = false
 var _profile_panel := ProfilePanel.new()
 var _settings := SettingsMenu.new()
-var _quit_panel: Control  ## "Quit IONFALL?", from Back on the home page
+var _quit_panel: Control  ## "Quit BLACKSITE13?", from Back on the home page
 var _update_notice: UpdateNotice
 
 

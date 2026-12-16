@@ -85,7 +85,7 @@ def sync_android_version_code(code: int) -> None:
 
     Godot reads the Android versionCode from the preset, so it's kept in sync
     with the versioning scheme here. The value is deterministic (version +
-    IONFALL_BUILD_NUMBER), so re-running this doesn't change the file.
+    BLACKSITE13_BUILD_NUMBER), so re-running this doesn't change the file.
     """
     path = ROOT / "export_presets.cfg"
     text = path.read_text(encoding="utf-8")
@@ -113,7 +113,7 @@ def main() -> None:
     args = ap.parse_args()
 
     version = project_setting("config/version")
-    build = int(os.environ.get("IONFALL_BUILD_NUMBER", "0"))
+    build = int(os.environ.get("BLACKSITE13_BUILD_NUMBER", "0"))
     ci_run = os.environ.get("GITHUB_RUN_NUMBER", "local")
     sha = git_hash()
     info = {
@@ -122,7 +122,7 @@ def main() -> None:
         "git_hash": sha,
         "compat_hash": compat_hash(),
         "protocol_version": PROTOCOL_VERSION,
-        "artifact_id": f"ionfall-{version}-{args.platform}-{args.arch}-{args.config}-ci{ci_run}+{sha[:7]}",
+        "artifact_id": f"blacksite13-{version}-{args.platform}-{args.arch}-{args.config}-ci{ci_run}+{sha[:7]}",
     }
     (ROOT / "build_info.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
     sync_android_version_code(info["version_code"])

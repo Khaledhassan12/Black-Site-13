@@ -1,4 +1,4 @@
-# Running IONFALL as a LAN server
+# Running Black Site 13 as a LAN server
 
 The desktop game doubles as a headless server for LAN matches of up to 16
 players (PLAN §3.5.2). There's no separate server download any more (since
@@ -12,21 +12,21 @@ Internet).
 
 ## Start
 
-Linux (from the unzipped `ionfall-<version>-linux.zip`):
+Linux (from the unzipped `blacksite13-<version>-linux.zip`):
 
 ```sh
-./ionfall.x86_64 --headless -- --server --name "Office LAN" --map spire --mode tdm --bots 6
+./blacksite13.x86_64 --headless -- --server --name "Office LAN" --map spire --mode tdm --bots 6
 ```
 
-Windows (from `ionfall-<version>-windows.zip`; `--headless` keeps the window away):
+Windows (from `blacksite13-<version>-windows.zip`; `--headless` keeps the window away):
 
 ```bat
-IONFALL.exe --headless -- --server --name "Office LAN" --map spire --mode tdm --bots 6
+"Black Site 13.exe" --headless -- --server --name "Office LAN" --map spire --mode tdm --bots 6
 ```
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--name NAME` | shown in players' game lists | `IONFALL server` |
+| `--name NAME` | shown in players' game lists | `Black Site 13 server` |
 | `--port N` | UDP game port (also allow UDP 47701 for LAN discovery) | `47710` |
 | `--map ID` | `station` (Meridian Station), `spire` (Halcyon Spire) or `foundry` (Vesper Foundry) | `station` |
 | `--mode ID` | `ffa`, `tdm`, `ctf` or `waves` | `ffa` |

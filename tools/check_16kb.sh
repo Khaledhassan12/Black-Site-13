@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verifies 16 KB page-size compatibility of an Android build (PLAN §3.18).
 #
-#   tools/check_16kb.sh build/android/ionfall.apk
+#   tools/check_16kb.sh build/android/blacksite13.apk
 #
 # Runs both required checks:
 #   1. ELF alignment: every LOAD segment of every native library is aligned

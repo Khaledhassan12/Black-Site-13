@@ -17,10 +17,10 @@ subsystem and the message.
 
 | Platform | Folder |
 |---|---|
-| Linux | `~/.local/share/godot/app_userdata/IONFALL/logs/` |
-| Windows | `%APPDATA%\Godot\app_userdata\IONFALL\logs\` |
-| macOS | `~/Library/Application Support/Godot/app_userdata/IONFALL/logs/` |
-| Android | `Android/data/io.github.lunavael_studios.ionfall/files/logs/` (USB file transfer, or `adb pull /storage/emulated/0/Android/data/io.github.lunavael_studios.ionfall/files/logs`) |
+| Linux | `~/.local/share/godot/app_userdata/Black Site 13/logs/` |
+| Windows | `%APPDATA%\Godot\app_userdata\BLACKSITE13\logs\` |
+| macOS | `~/Library/Application Support/Godot/app_userdata/Black Site 13/logs/` |
+| Android | `Android/data/io.github.khaledhassan.blacksite13/files/logs/` (USB file transfer, or `adb pull /storage/emulated/0/Android/data/io.github.khaledhassan.blacksite13/files/logs`) |
 
 There are two more ways to get them:
 

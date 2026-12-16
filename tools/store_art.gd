@@ -68,7 +68,7 @@ func _feature_graphic(icon: Image) -> void:
 	mark.stretch_mode = TextureRect.STRETCH_KEEP
 	mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	box.add_child(mark)
-	var title := UiStyle.label("IONFALL", &"TitleLabel")
+	var title := UiStyle.label("Black Site 13", &"TitleLabel")
 	title.add_theme_font_size_override("font_size", 150)
 	box.add_child(title)
 	var tagline := UiStyle.label("Arena combat in orbit · Play bots, LAN or online", &"DimLabel")

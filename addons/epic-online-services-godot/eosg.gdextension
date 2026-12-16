@@ -3,7 +3,7 @@
 entry_symbol = "eosg_library_init"
 compatibility_minimum = 4.1
 
-; IONFALL: release wrappers only (VENDORED.md); debug exports and the editor
+; Black Site 13: release wrappers only (VENDORED.md); debug exports and the editor
 ; use them too through the tag-less entries.
 [libraries]
 linux.x86_64 = "bin/linux/libeosg.linux.template_release.x86_64.so"

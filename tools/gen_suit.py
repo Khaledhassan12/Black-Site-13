@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paints IONFALL's armour suit over the Kenney Animated Characters 3 UV
+"""Paints Black Site 13's armour suit over the Kenney Animated Characters 3 UV
 layout (256 x 256 atlas: head top-left, skin top-right, shirt bottom-left,
 trousers bottom-right, shoes middle-right). Writes the albedo and an
 emission mask; the game colours the mask per player (SkinnedRig).

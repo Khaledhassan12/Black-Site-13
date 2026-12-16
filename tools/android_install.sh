@@ -3,16 +3,16 @@
 # (USB or wireless debugging). See docs/toolchain.md.
 #
 #   tools/android_install.sh            # export + install
-#   tools/android_install.sh --no-export  # install the existing build/android/ionfall.apk
+#   tools/android_install.sh --no-export  # install the existing build/android/blacksite13.apk
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-KEYS="${IONFALL_KEYS:-$HOME/.local/share/ionfall-keys/upload-key.env}"
-TOOLCHAIN="$HOME/.local/share/ionfall-toolchain"
+KEYS="${BLACKSITE13_KEYS:-$HOME/.local/share/blacksite13-keys/upload-key.env}"
+TOOLCHAIN="$HOME/.local/share/blacksite13-toolchain"
 export JAVA_HOME="${JAVA_HOME_17:-$TOOLCHAIN/jdk-17}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export PATH="$ANDROID_HOME/platform-tools:$JAVA_HOME/bin:$PATH"
-APK="$ROOT/build/android/ionfall.apk"
+APK="$ROOT/build/android/blacksite13.apk"
 
 set -a; source "$KEYS"; set +a
 
@@ -41,5 +41,5 @@ echo "Installing on $DEVICE"
 
 echo "Approve the install prompt on the phone if one appears."
 adb -s "$DEVICE" install -r "$APK"
-adb -s "$DEVICE" shell am start -n io.github.lunavael_studios.ionfall/com.godot.game.GodotAppLauncher >/dev/null
+adb -s "$DEVICE" shell am start -n io.github.khaledhassan.blacksite13/com.godot.game.GodotAppLauncher >/dev/null
 echo "Installed and launched."

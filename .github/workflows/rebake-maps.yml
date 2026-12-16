@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           map="${{ inputs.map }}"
           xvfb-run -a -s "-screen 0 1280x720x24" \
-            env IONFALL_BAKE="res://maps/$map/presentation.tscn" \
+            env BLACKSITE13_BAKE="res://maps/$map/presentation.tscn" \
             timeout 3000 godot --editor --path . --audio-driver Dummy \
             --rendering-driver vulkan 2>&1 | tee bake.log
           grep -q "BAKE:" bake.log
@@ -73,8 +73,8 @@ jobs:
         run: |
           set -euo pipefail
           map="${{ inputs.map }}"
-          git config user.name "IONFALL CI"
-          git config user.email "ci@ionfall.invalid"
+          git config user.name "Black Site 13 CI"
+          git config user.email "ci@blacksite13.invalid"
           git add "maps/$map"
           if git diff --cached --quiet; then
             echo "nothing changed for $map"

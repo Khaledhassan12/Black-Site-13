@@ -13,7 +13,7 @@ void initialize(ModuleInitializationLevel level) {
 	if (level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
-	GDREGISTER_CLASS(ionfall::HitboxRewindNative);
+	GDREGISTER_CLASS(blacksite13::HitboxRewindNative);
 }
 
 void uninitialize(ModuleInitializationLevel level) {
@@ -23,7 +23,7 @@ void uninitialize(ModuleInitializationLevel level) {
 
 extern "C" {
 
-GDExtensionBool GDE_EXPORT ionfall_native_init(GDExtensionInterfaceGetProcAddress get_proc_address, GDExtensionClassLibraryPtr library, GDExtensionInitialization *initialization) {
+GDExtensionBool GDE_EXPORT blacksite13_native_init(GDExtensionInterfaceGetProcAddress get_proc_address, GDExtensionClassLibraryPtr library, GDExtensionInitialization *initialization) {
 	GDExtensionBinding::InitObject init_obj(get_proc_address, library, initialization);
 	init_obj.register_initializer(initialize);
 	init_obj.register_terminator(uninitialize);

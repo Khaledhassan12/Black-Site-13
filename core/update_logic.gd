@@ -63,6 +63,13 @@ static func is_newer(a: String, b: String) -> bool:
 
 ## The release file for `platform` ("linux", "windows", "android"):
 ## {name, url, size}, or {} if the release has none (or it isn't one of ours).
+##
+## The file is named after the game, and the name the game had before it was
+## renamed is still accepted: a copy installed from those releases carries this
+## same code, and dropping the old prefix would leave it unable to see any
+## newer build.
+const ASSET_PREFIXES := ["blacksite13-", "ionfall-"]
+
 static func asset_for(release: Dictionary, platform: String) -> Dictionary:
 	var suffix: String = {"linux": "-linux.zip", "windows": "-windows.zip", "android": "-android-arm64.apk"}.get(platform, "")
 	if suffix.is_empty():
@@ -70,7 +77,11 @@ static func asset_for(release: Dictionary, platform: String) -> Dictionary:
 	for a: Dictionary in release.get("assets", []):
 		var name := str(a.get("name", ""))
 		var url := str(a.get("browser_download_url", ""))
-		if name.begins_with("ionfall-") and name.ends_with(suffix) and url.begins_with(DOWNLOAD_PREFIX):
+		var ours := false
+		for prefix: String in ASSET_PREFIXES:
+			if name.begins_with(prefix):
+				ours = true
+		if ours and name.ends_with(suffix) and url.begins_with(DOWNLOAD_PREFIX):
 			return {"name": name, "url": url, "size": int(a.get("size", 0))}
 	return {}
 
@@ -170,7 +181,7 @@ static func windows_script(stage: String, game_dir: String, executable: String, 
 	return "\r\n".join([
 		"@echo off",
 		"chcp 65001 >nul",
-		"rem IONFALL update: wait for the game to exit, copy the new files, start it again.",
+		"rem Black Site 13 update: wait for the game to exit, copy the new files, start it again.",
 		":wait",
 		"tasklist /FI \"PID eq %d\" /NH 2>nul | find \"%d\" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)" % [pid, pid],
 		"del /q \"%s\\%s\" 2>nul" % [ready, VERSION_FILE],

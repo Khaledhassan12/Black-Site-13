@@ -154,7 +154,7 @@ func _check() -> void:
 	Log.i("update", "checking for a newer version than %s" % current_version())
 	_job = _on_latest
 	var err := _http.request(UpdateLogic.LATEST_URL, ["Accept: application/vnd.github+json",
-			"User-Agent: IONFALL-updater", "X-GitHub-Api-Version: 2022-11-28"])
+			"User-Agent: BLACKSITE13-updater", "X-GitHub-Api-Version: 2022-11-28"])
 	if err != OK:
 		_job = Callable()
 		_fail("can't reach GitHub (%s)" % error_string(err))
@@ -197,7 +197,7 @@ func _download() -> void:
 	Log.i("update", "downloading %s" % latest.asset.url)
 	_http.download_file = stage_dir().path_join("download.part")
 	_job = _on_downloaded
-	var err := _http.request(latest.asset.url, ["User-Agent: IONFALL-updater"])
+	var err := _http.request(latest.asset.url, ["User-Agent: BLACKSITE13-updater"])
 	if err != OK:
 		_job = Callable()
 		_fail("can't start the download (%s)" % error_string(err))
@@ -229,7 +229,7 @@ func _on_downloaded(result: int, code: int, _body: PackedByteArray) -> void:
 		return
 	Log.i("update", "downloaded %.0f MB, checking it" % (_http.get_downloaded_bytes() / 1048576.0))
 	_job = _on_sums
-	var err := _http.request(latest.sums, ["User-Agent: IONFALL-updater"])
+	var err := _http.request(latest.sums, ["User-Agent: BLACKSITE13-updater"])
 	if err != OK:
 		_job = Callable()
 		_fail("can't fetch the checksums (%s)" % error_string(err))
