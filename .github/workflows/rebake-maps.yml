@@ -1,0 +1,84 @@
+name: Rebake maps
+
+# Rebuilds one map's presentation scene and bakes its LightmapGI, then commits
+# the result back to the branch it ran on.
+#
+# A map's lighting and surface colours are authored in tools/build_map.gd and
+# tools/build_spire.gd, but the game reads them out of the baked lightmap
+# (maps/<map>/presentation.exr and .lmbake). So a colour change to those tools
+# only reaches the game through this job: build the scene, bake it on a virtual
+# display with Mesa's software Vulkan, import, commit.
+#
+# Dispatch only: it commits generated assets, and it is not part of the release
+# path, so a failing bake can never block a build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      map:
+        description: Map to rebake
+        required: true
+        type: choice
+        options: [station, spire]
+        default: station
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_RELEASE: "4.7.2-stable"
+
+jobs:
+  rebake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/godot-project
+
+      - name: Install the virtual display and software Vulkan
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
+
+      - name: Rebuild the presentation
+        run: |
+          set -euo pipefail
+          map="${{ inputs.map }}"
+          if [ "$map" = "station" ]; then
+            timeout 1800 godot --headless --audio-driver Dummy -s tools/build_map.gd 2>&1 | tee build.log
+          else
+            timeout 1800 godot --headless --audio-driver Dummy -s tools/build_spire.gd -- "$map" 2>&1 | tee build.log
+          fi
+          grep -qE "^(build_map|build_spire)" build.log
+          test -s "maps/$map/presentation.tscn"
+
+      - name: Bake the lightmap
+        run: |
+          set -euo pipefail
+          map="${{ inputs.map }}"
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            env IONFALL_BAKE="res://maps/$map/presentation.tscn" \
+            timeout 3000 godot --editor --path . --audio-driver Dummy \
+            --rendering-driver vulkan 2>&1 | tee bake.log
+          grep -q "BAKE:" bake.log
+
+      - name: Import the new assets
+        run: timeout 1800 godot --headless --import
+
+      - name: Commit the rebaked map
+        run: |
+          set -euo pipefail
+          map="${{ inputs.map }}"
+          git config user.name "IONFALL CI"
+          git config user.email "ci@ionfall.invalid"
+          git add "maps/$map"
+          if git diff --cached --quiet; then
+            echo "nothing changed for $map"
+            exit 0
+          fi
+          git commit -q -m "Maps: rebake $map with the 13B palette"
+          git push
