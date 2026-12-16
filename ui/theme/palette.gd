@@ -118,13 +118,16 @@ func repair() -> void:
 	# the new test failed on exactly that (4.19:1 against a panel that had
 	# moved one step after the label was stepped).
 	_separate_surfaces()
+	# Measured here, on the surfaces repair is about to use, not on the ones the
+	# ramp produced: the ladder pass above moves them, and a spread ramp can pass
+	# a check taken before it and then have no ink that reads on all three.
+	if not _one_ink_covers_all():
+		_rescue_surfaces()
+		_separate_surfaces()
 	var surfaces: Array[Color] = [flattened("panel"), flattened("panel_light"), flattened("deep")]
 	for role: String in TEXT_ROLES:
-		var c: Color = get(role)
-		for surface: Color in surfaces:
-			c = readable_on(c, surface)
-		set(role, c)
-	on_accent = readable_on(on_accent, accent)
+		set(role, _readable_on_all(get(role), surfaces))
+	on_accent = _readable_on_all(on_accent, [accent] as Array[Color])
 	if Tonal.lightness(Tonal.over(scrim, bg)) > 0.4:
 		scrim = Color(Tonal.oklch(0.10, Tonal.chroma(accent) * 0.4, Tonal.hue(accent)), 0.72)
 	if Tonal.lightness(Tonal.over(scrim, bg)) > 0.4:
@@ -148,3 +151,63 @@ func _separate_surfaces() -> void:
 				break
 			var raw: Color = get(role)
 			set(role, Color(Tonal.tone(raw, clampf(Tonal.lightness(raw) + away * 0.02, 0.0, 1.0)), raw.a))
+
+
+## One ink that reads on every surface, chosen together rather than one surface
+## at a time. Stepping a role against each surface in turn lets the three steps
+## undo each other: on a device whose card sits on the other side of the page
+## from the panel, the ink that clears one fails the next, and the role ends up
+## worse than it started (measured: 3.5:1 -> 4.08:1 -> 3.87:1 across three
+## attempts at a sequential fix). Here every candidate lightness is scored
+## against all three surfaces at once and the best one wins, so the result can
+## never be worse than the best any single lightness could do.
+static func _readable_on_all(color: Color, surfaces: Array[Color]) -> Color:
+	# Candidates in order of distance from the colour we were given, so the ink
+	# stays as close to the palette's own as it can: taking the first lightness
+	# that clears from black upward turned a dark theme's near-white text into a
+	# mid grey that reads but looks nothing like the theme.
+	var l0 := Tonal.lightness(color)
+	var candidates: Array[float] = []
+	for i in 41:
+		candidates.append(i / 40.0)
+	candidates.sort_custom(func(a: float, b: float) -> bool: return absf(a - l0) < absf(b - l0))
+	var best := color
+	var best_worst := -1.0
+	for l: float in candidates:
+		var candidate := Tonal.tone(color, l)
+		var worst := 99.0
+		for surface: Color in surfaces:
+			worst = minf(worst, Tonal.contrast(candidate, surface))
+		if worst >= TEXT_FLOOR:
+			return candidate
+		if worst > best_worst:
+			best_worst = worst
+			best = candidate
+	return best
+
+
+## Is there any lightness at all that reads on the three surfaces at once?
+func _one_ink_covers_all() -> bool:
+	var surfaces: Array[Color] = [flattened("panel"), flattened("panel_light"), flattened("deep")]
+	for i in 41:
+		var candidate := Tonal.tone(accent, i / 40.0)
+		var worst := 99.0
+		for surface: Color in surfaces:
+			worst = minf(worst, Tonal.contrast(candidate, surface))
+		if worst >= TEXT_FLOOR:
+			return true
+	return false
+
+
+## A ramp that cannot give three surfaces one shared ink - a device publishing a
+## single tone per group, or one whose card and page sit on opposite sides - gets
+## its surfaces from the theme's own end instead: three explicit steps, all on
+## the side the theme already lives at, so one ink covers them and the card still
+## reads against its page.
+func _rescue_surfaces() -> void:
+	var base := 0.07 if dark else 0.93
+	var step := 0.04 if dark else -0.04
+	panel = Color(Tonal.tone(accent, base), panel.a)
+	panel_light = Color(Tonal.tone(accent, clampf(base + step, 0.0, 1.0)), panel_light.a)
+	deep = Color(Tonal.tone(accent, clampf(base - step * 1.8, 0.0, 1.0)), deep.a)
+	Log.w("theme", "the report cannot give three surfaces one ink; using the theme's own end")

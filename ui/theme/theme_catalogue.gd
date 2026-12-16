@@ -234,28 +234,39 @@ static func tone_of(tones: Dictionary, group: String, tone: float, alpha := 1.0)
 	if keys.is_empty():
 		Log.e("theme", "the system report has no tones at all; Follow System cannot follow it")
 		return Color.MAGENTA if OS.is_debug_build() else Color.GRAY
-	var scale := 10.0 if float(keys[keys.size() - 1]) > 100.0 else 1.0
+	# The scale is read off the tones this group actually published, so a phone
+	# at 0..1000, a vendor at 0..100, and a report with three keys all work.
+	var scale := 10.0 if float(keys[keys.size() - 1][0]) > 100.0 else 1.0
 	var want := tone * scale
-	var lo: float = keys[0]
-	var hi: float = keys[keys.size() - 1]
-	for key: float in keys:
-		if key <= want:
-			lo = key
-		if key >= want:
-			hi = key
+	var lo: Array = keys[0]
+	var hi: Array = keys[keys.size() - 1]
+	for pair: Array in keys:
+		if float(pair[0]) <= want:
+			lo = pair
+		if float(pair[0]) >= want:
+			hi = pair
 			break
-	var a: Color = tones["%s_%d" % [group, roundi(lo)]]
-	var b: Color = tones["%s_%d" % [group, roundi(hi)]]
-	var t := (want - lo) / maxf(hi - lo, 1.0)
-	return Color(Tonal.blend(a, b, t), alpha)
+	# A single tone for the group, or a request beyond both ends: hold that tone
+	# rather than extrapolating past it.
+	var span := float(hi[0]) - float(lo[0])
+	if span <= 0.0:
+		return Color(tones[lo[1]], alpha)
+	var t := clampf((want - float(lo[0])) / span, 0.0, 1.0)
+	return Color(Tonal.blend(tones[lo[1]], tones[hi[1]], t), alpha)
 
 
-## The tones a group actually published, ascending.
+## The tones a group published, as [tone, key] pairs, ascending. Only a suffix
+## that is a whole number counts: a report that adds `neutral1_light` must not
+## be read as tone 0 and drag every surface to black.
 static func _tones_of(tones: Dictionary, group: String) -> Array:
 	var out: Array = []
 	var prefix := group + "_"
 	for key: String in tones:
-		if key.begins_with(prefix):
-			out.append(float(key.substr(prefix.length()).to_int()))
-	out.sort()
+		if not key.begins_with(prefix):
+			continue
+		var suffix := key.substr(prefix.length())
+		if not suffix.is_valid_int():
+			continue
+		out.append([float(suffix.to_int()), key])
+	out.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	return out

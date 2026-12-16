@@ -128,6 +128,8 @@ func _palettes() -> Array[Palette]:
 					"tones": SystemColors.ramps(seed)}))
 	for report: Dictionary in _android_reports():
 		out.append(ThemeCatalogue.system_palette(report))
+	for report: Dictionary in _device_shapes():
+		out.append(ThemeCatalogue.system_palette(report))
 	for report: Dictionary in _hostile_reports():
 		out.append(ThemeCatalogue.system_palette(report))
 	return out
@@ -204,6 +206,63 @@ func _hostile_reports() -> Array[Dictionary]:
 		{"source": "wallpaper", "dark": true, "tones": no_neutral},
 		{"source": "wallpaper", "dark": false, "tones": coloured_neutral},
 	]
+
+
+## Every shape a vendor's report can take, not only the one his phone does:
+## a ramp with nothing but black and white, a partial ramp, a vendor that
+## publishes Material's own 0..100 scale, a device with no neutral group at all,
+## a device with a single tone per group, and a report whose keys are not
+## numbers. Each one has to end in a readable theme and a log line.
+func _device_shapes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for dark: bool in [false, true]:
+		out.append({"source": "wallpaper", "dark": dark, "tones": {
+				"neutral1_0": Color.BLACK, "neutral1_1000": Color.WHITE,
+				"accent1_0": Color.BLACK, "accent1_1000": Color.WHITE}})
+		var partial := {}
+		for tone: int in [0, 500, 1000]:
+			partial["neutral1_%d" % tone] = Tonal.oklch(tone / 1000.0, 0.004, 260.0)
+			partial["accent1_%d" % tone] = Tonal.oklch(tone / 1000.0, 0.13, 85.0)
+		out.append({"source": "wallpaper", "dark": dark, "tones": partial})
+		var native_scale := {}
+		for tone: int in [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]:
+			native_scale["neutral1_%d" % tone] = Tonal.oklch(tone / 100.0, 0.004, 260.0)
+			native_scale["accent1_%d" % tone] = Tonal.oklch(tone / 100.0, 0.13, 85.0)
+		out.append({"source": "wallpaper", "dark": dark, "tones": native_scale})
+		var accent_only := {}
+		for tone: int in ANDROID_TONES:
+			accent_only["accent1_%d" % tone] = Tonal.oklch(tone / 1000.0, 0.13, 85.0)
+		out.append({"source": "wallpaper", "dark": dark, "tones": accent_only})
+		out.append({"source": "wallpaper", "dark": dark, "tones": {
+				"neutral1_500": Tonal.oklch(0.5, 0.004, 260.0),
+				"accent1_500": Tonal.oklch(0.5, 0.13, 85.0)}})
+		out.append({"source": "wallpaper", "dark": dark, "tones": {
+				"neutral1_light": Color.WHITE, "neutral1_dark": Color.BLACK,
+				"accent1_40": Tonal.oklch(0.4, 0.13, 85.0),
+				"accent1_80": Tonal.oklch(0.8, 0.13, 85.0)}})
+	return out
+
+
+## A key that is not a number is not tone 0. Read as 0 it would drag every
+## surface to black on a device that names its tones instead of numbering them.
+func test_a_named_tone_key_is_not_read_as_black() -> void:
+	var tones := {"neutral1_light": Color.WHITE, "neutral1_dark": Color.BLACK,
+			"accent1_40": Tonal.oklch(0.4, 0.13, 85.0), "accent1_80": Tonal.oklch(0.8, 0.13, 85.0)}
+	var surface := ThemeCatalogue.tone_of(tones, "neutral1", 96.0)
+	assert_gt(surface.get_luminance(), 0.05,
+			"a named key must not become tone 0; got %s" % surface)
+
+
+## One tone per group is a whole device in some vendor skins: the theme has to
+## come out readable, with its surfaces still apart.
+func test_a_single_tone_per_group_still_reads() -> void:
+	var p := ThemeCatalogue.system_palette({"source": "wallpaper", "dark": false, "tones": {
+			"neutral1_500": Tonal.oklch(0.5, 0.004, 260.0),
+			"accent1_500": Tonal.oklch(0.5, 0.13, 85.0)}})
+	for role: String in Palette.TEXT_ROLES:
+		for surface: String in ["panel", "panel_light", "deep"]:
+			assert_gte(p.contrast(role, surface), Palette.TEXT_FLOOR,
+					"single tone: %s on %s reads %.2f:1" % [role, surface, p.contrast(role, surface)])
 
 
 static func _name(palette: Palette) -> String:
