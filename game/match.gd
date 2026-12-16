@@ -1002,15 +1002,15 @@ func _update_objective() -> void:
 		var own: Variant = flags[my_team]
 		var enemy: Variant = flags[1 - my_team]
 		if enemy.carrier == local_id():
-			hud.set_objective(tr("CTF_CARRYING"), GameMode.team_color(1 - my_team))
+			hud.set_objective(tr("CTF_CARRYING"), UiStyle.team(1 - my_team))
 		elif own.carrier != 0:
-			hud.set_objective(tr("CTF_OUR_FLAG_TAKEN") % _display_name(own.carrier), UiStyle.WARN)
+			hud.set_objective(tr("CTF_OUR_FLAG_TAKEN") % _display_name(own.carrier), UiStyle.palette.warn)
 		elif _flag_dropped(own):
-			hud.set_objective(tr("CTF_OUR_FLAG_DROPPED") % ceili(_flag_return_ticks(own) / float(Sim.TICK_RATE)), UiStyle.WARN)
+			hud.set_objective(tr("CTF_OUR_FLAG_DROPPED") % ceili(_flag_return_ticks(own) / float(Sim.TICK_RATE)), UiStyle.palette.warn)
 		elif enemy.carrier != 0:
-			hud.set_objective(tr("CTF_WE_HAVE_FLAG") % _display_name(enemy.carrier), GameMode.team_color(my_team))
+			hud.set_objective(tr("CTF_WE_HAVE_FLAG") % _display_name(enemy.carrier), UiStyle.team(my_team))
 		else:
-			hud.set_objective(tr("CTF_GOAL"), UiStyle.TEXT_DIM)
+			hud.set_objective(tr("CTF_GOAL"), UiStyle.palette.text_dim)
 	elif mode == GameMode.WAVES:
 		var w: Dictionary = {}
 		if server != null and server.waves != null:
@@ -1021,9 +1021,9 @@ func _update_objective() -> void:
 		if w.is_empty():
 			hud.set_objective("")
 		elif w.fighting:
-			hud.set_objective(tr("WAVES_FIGHTING") % [w.wave, Balance.MODES.wave_count, w.left], UiStyle.WARN)
+			hud.set_objective(tr("WAVES_FIGHTING") % [w.wave, Balance.MODES.wave_count, w.left], UiStyle.palette.warn)
 		else:
-			hud.set_objective(tr("WAVES_NEXT") % [w.wave + 1, ceili(w.next / float(Sim.TICK_RATE))], UiStyle.ACCENT)
+			hud.set_objective(tr("WAVES_NEXT") % [w.wave + 1, ceili(w.next / float(Sim.TICK_RATE))], UiStyle.palette.accent)
 	else:
 		hud.set_objective("")
 
@@ -1192,7 +1192,7 @@ func _update_banner() -> void:
 		# Each new line (countdown numbers, FIGHT) pops in.
 		_banner.pivot_offset = _banner.size * 0.5
 		_banner.scale = Vector2(1.35, 1.35)
-		_banner.modulate = UiStyle.ACCENT if phase == MatchPhase.PLAYING else Color.WHITE
+		_banner.modulate = UiStyle.palette.accent if phase == MatchPhase.PLAYING else Color.WHITE
 		create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK).tween_property(_banner, "scale", Vector2.ONE, 0.3)
 		if phase == MatchPhase.COUNTDOWN or phase == MatchPhase.PLAYING:
 			audio.play_ui("go" if phase == MatchPhase.PLAYING else "countdown", -6.0)
@@ -1286,10 +1286,10 @@ func _handle_event(e: Dictionary) -> void:
 			_on_flag_event(e, me)
 		"wave":
 			if e.action == "start":
-				_kill_feed.add_note(tr("WAVES_WAVE") % e.wave, tr("WAVES_INCOMING") % e.enemies, UiStyle.WARN)
+				_kill_feed.add_note(tr("WAVES_WAVE") % e.wave, tr("WAVES_INCOMING") % e.enemies, UiStyle.palette.warn)
 				audio.cue("countdown", tr("CAPTION_WAVE_START") % e.wave)
 			else:
-				_kill_feed.add_note(tr("WAVES_WAVE") % e.wave, tr("WAVES_CLEARED"), UiStyle.GOOD)
+				_kill_feed.add_note(tr("WAVES_WAVE") % e.wave, tr("WAVES_CLEARED"), UiStyle.palette.good)
 				audio.cue("go", "CAPTION_WAVE_CLEARED")
 		"pickup":
 			effects.pickup_burst(e.position + Vector3(0.0, 0.6, 0.0), PickupVisuals.color_of(e.weapon))
@@ -1307,7 +1307,7 @@ func _on_flag_event(e: Dictionary, me: int) -> void:
 	var keys := {"take": "CTF_FEED_TAKE", "drop": "CTF_FEED_DROP", "return": "CTF_FEED_RETURN", "capture": "CTF_FEED_CAPTURE"}
 	var what: String = tr(keys[e.action]) % GameMode.team_name(team)
 	var carrier_team: int = 1 - team if e.action in ["take", "drop", "capture"] else team
-	_kill_feed.add_note(who, what, GameMode.team_color(carrier_team), e.player == me)
+	_kill_feed.add_note(who, what, UiStyle.team(carrier_team), e.player == me)
 	if e.action == "take":
 		audio.cue("shield_break", "CAPTION_OUR_FLAG_TAKEN" if mine else "CAPTION_FLAG_TAKEN")
 	elif e.action == "capture":
@@ -1350,12 +1350,12 @@ func _build_ui() -> void:
 	hud = HUD_SCENE.instantiate()
 	layer.add_child(hud)
 	hud.pause_requested.connect(_set_paused.bind(true))
-	_banner = _make_label(44, UiStyle.TEXT)
+	_banner = _make_label(44, UiStyle.palette.text)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_banner.offset_top = 120.0
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	layer.add_child(_banner)
-	_info = _make_label(18, UiStyle.TEXT_DIM)
+	_info = _make_label(18, UiStyle.palette.text_dim)
 	_info.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_info.offset_top = -40.0
 	_info.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -1368,7 +1368,7 @@ func _build_ui() -> void:
 	_kill_feed.offset_top = 176.0 if DisplayServer.is_touchscreen_available() else 24.0
 	_kill_feed.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	layer.add_child(_kill_feed)
-	_death_label = _make_label(28, UiStyle.TEXT)
+	_death_label = _make_label(28, UiStyle.palette.text)
 	_death_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_death_label.offset_top = -250.0
 	_death_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -1383,7 +1383,7 @@ func _build_ui() -> void:
 	_loadout_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_loadout_bar.add_theme_constant_override("separation", 12)
 	_loadout_bar.visible = false
-	var caption := _make_label(18, UiStyle.TEXT_DIM)
+	var caption := _make_label(18, UiStyle.palette.text_dim)
 	caption.text = "LOADOUT_PRIMARY"
 	_loadout_bar.add_child(caption)
 	for i in Loadouts.PRIMARIES.size():
@@ -1409,6 +1409,24 @@ func _build_ui() -> void:
 	layer.add_child(_confirm_panel)
 	_settings_menu = SettingsMenu.new()
 	layer.add_child(_settings_menu)
+	# The match UI lives in a CanvasLayer, which never inherits the window's
+	# theme: each of its top-level Controls owns the theme instead.
+	for child: Node in layer.get_children():
+		if child is Control:
+			UiStyle.bind(child)
+	ColorEngine.changed.connect(_retheme_labels)
+
+
+## The banner, the info line and the death line are built once from the
+## palette; a theme change mid-match re-colours them. Everything else in the
+## match UI draws from UiStyle every frame.
+func _retheme_labels(_palette: Palette) -> void:
+	if is_instance_valid(_banner):
+		_banner.add_theme_color_override("font_color", UiStyle.palette.text)
+	if is_instance_valid(_info):
+		_info.add_theme_color_override("font_color", UiStyle.palette.text_dim)
+	if is_instance_valid(_death_label):
+		_death_label.add_theme_color_override("font_color", UiStyle.palette.text)
 
 
 func _make_label(font_size: int, color: Color) -> Label:
@@ -1417,7 +1435,7 @@ func _make_label(font_size: int, color: Color) -> Label:
 	l.add_theme_font_override("font", UiStyle.font_display_bold)
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	l.add_theme_color_override("font_shadow_color", UiStyle.palette.shadow)
 	l.add_theme_constant_override("shadow_offset_y", 3)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
@@ -1430,7 +1448,7 @@ func _make_pause_panel() -> Control:
 	root.visible = false
 	box.add_child(UiStyle.label("PAUSE_TITLE", &"HeaderLabel"))
 	var bar := ColorRect.new()
-	bar.color = UiStyle.ACCENT
+	bar.color = UiStyle.palette.accent
 	bar.custom_minimum_size = Vector2(72, 4)
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	box.add_child(bar)

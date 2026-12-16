@@ -25,7 +25,7 @@ var _back: Button
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color(UiStyle.BG, 0.94)
+	bg.color = Color(UiStyle.palette.bg, 0.94)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var margin := MarginContainer.new()

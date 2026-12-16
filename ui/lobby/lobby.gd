@@ -58,6 +58,7 @@ var _dots: float = 0.0
 
 
 func _ready() -> void:
+	UiStyle.bind(self)
 	Settings.set_menu_mode(true)
 	config = MatchConfig.pending if MatchConfig.pending != null else MatchConfig.make(MatchConfig.Mode.HOST, "Player")
 	MatchConfig.pending = null
@@ -227,7 +228,7 @@ func _fill_slots() -> void:
 	for team in 2:
 		var on_team := session.members.filter(func(m: Dictionary) -> bool: return m.team == team)
 		var color := GameMode.team_color(team, session.team_colors)
-		_team_cards[team].add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.PANEL_LIGHT, color, 16))
+		_team_cards[team].add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.palette.panel_light, color, 16))
 		var heading := _team_heads[team]
 		var shape := TextureRect.new()
 		shape.texture = UiStyle.team_shape_texture(team, 20)
@@ -262,9 +263,11 @@ func _chip(text: String) -> Button:
 
 
 ## A player's row in `list`, outlined in its team's `color` (or the accent).
-func _add_slot(list: VBoxContainer, m: Dictionary, color: Color = UiStyle.ACCENT) -> void:
+func _add_slot(list: VBoxContainer, m: Dictionary, color := Color(0.0, 0.0, 0.0, 0.0)) -> void:
+	if color.a == 0.0:
+		color = UiStyle.palette.accent
 	var slot := PanelContainer.new()
-	slot.add_theme_stylebox_override("panel", UiStyle.box(Color(UiStyle.PANEL, 0.85),
+	slot.add_theme_stylebox_override("panel", UiStyle.box(Color(UiStyle.palette.panel, 0.85),
 			Color(color, 0.35), 1, UiStyle.SKEW, 12, 4))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -280,7 +283,7 @@ func _add_slot(list: VBoxContainer, m: Dictionary, color: Color = UiStyle.ACCENT
 	name_label.add_theme_font_size_override("font_size", 22)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if me:
-		name_label.add_theme_color_override("font_color", UiStyle.ACCENT)
+		name_label.add_theme_color_override("font_color", UiStyle.palette.accent)
 	row.add_child(name_label)
 	var tags := PackedStringArray()
 	if m.host:
@@ -306,8 +309,8 @@ func _add_slot(list: VBoxContainer, m: Dictionary, color: Color = UiStyle.ACCENT
 ## quick, amber, then red.
 func _set_ping(l: Label, ms: int) -> void:
 	l.text = tr("LOBBY_PING") % ms if ms > 0 else "…"
-	l.add_theme_color_override("font_color", UiStyle.TEXT_DIM if ms <= 0
-			else (UiStyle.GOOD if ms < 60 else (UiStyle.WARN if ms < 120 else UiStyle.DANGER)))
+	l.add_theme_color_override("font_color", UiStyle.palette.text_dim if ms <= 0
+			else (UiStyle.palette.good if ms < 60 else (UiStyle.palette.warn if ms < 120 else UiStyle.palette.danger)))
 
 
 ## Host: Remove, then Confirm within KICK_CONFIRM_S, removes player `id`.
@@ -323,7 +326,7 @@ func _kick_button(id: int) -> Button:
 		b.set_meta("armed", true)
 		b.text = tr("LOBBY_KICK_CONFIRM")
 		for c: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-			b.add_theme_color_override(c, UiStyle.DANGER)
+			b.add_theme_color_override(c, UiStyle.palette.danger)
 		get_tree().create_timer(KICK_CONFIRM_S).timeout.connect(func() -> void:
 			if is_instance_valid(b):
 				b.remove_meta("armed")
@@ -481,7 +484,7 @@ func _show_swatches() -> void:
 	for i in _swatches.get_child_count():
 		var b := _swatches.get_child(i) as Button
 		var c: Color = GameMode.TEAM_PALETTE[i]
-		var border := Color.WHITE if i == _swatch_pick else Color(c, 0.0)
+		var border := UiStyle.palette.highlight if i == _swatch_pick else Color(c, 0.0)
 		for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 			var fill := Color(c, 0.2) if i == taken else c
 			b.add_theme_stylebox_override(state, UiStyle.box(fill, border if state != "focus" else Color.WHITE,
@@ -541,7 +544,7 @@ func _build_ui() -> void:
 	backdrop.set_script(load("res://ui/main_menu/menu_backdrop.gd"))
 	add_child(backdrop)
 	var shade := ColorRect.new()
-	shade.color = Color(UiStyle.BG, 0.66)
+	shade.color = Color(UiStyle.palette.bg, 0.66)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -563,7 +566,7 @@ func _build_ui() -> void:
 	_code_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	code_box.add_child(_code_caption)
 	_code = UiStyle.label("", &"HeaderLabel", HORIZONTAL_ALIGNMENT_RIGHT)
-	_code.add_theme_color_override("font_color", UiStyle.ACCENT)
+	_code.add_theme_color_override("font_color", UiStyle.palette.accent)
 	_code.add_theme_font_size_override("font_size", 44)
 	code_box.add_child(_code)
 	root.add_child(MenuKit.header("LOBBY_TITLE", "LOBBY_LEAVE", _back, code_box))

@@ -61,6 +61,7 @@ var _time: float = 0.0
 var _scale: float = 1.0
 var _touch: bool = false
 var _vignette: TextureRect
+var _vignette_gradient: Gradient
 
 @onready var _pause_button: Button = %PauseButton
 
@@ -76,7 +77,12 @@ func _ready() -> void:
 	_vignette = TextureRect.new()
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
-	g.colors = PackedColorArray([Color(1.0, 0.2314, 0.2549, 0.0), Color(1.0, 0.2314, 0.2549, 0.0), Color(1.0, 0.2314, 0.2549, 1.0)])
+	g.colors = PackedColorArray([Color(UiStyle.palette.danger, 0.0), Color(UiStyle.palette.danger, 0.0),
+			Color(UiStyle.palette.danger, 1.0)])
+	_vignette_gradient = g
+	ColorEngine.changed.connect(func(_palette: Palette) -> void:
+		_vignette_gradient.set_color(_vignette_gradient.get_point_count() - 1, Color(UiStyle.palette.danger, 1.0))
+		queue_redraw())
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.fill = GradientTexture2D.FILL_RADIAL
@@ -173,9 +179,9 @@ func set_prompt(text: String) -> void:
 
 
 ## The mode's objective line under the scores (CTF flags, co-op waves), or "".
-func set_objective(text: String, color: Color = UiStyle.TEXT) -> void:
+func set_objective(text: String, color := Color(0.0, 0.0, 0.0, 0.0)) -> void:
 	_objective = text
-	_objective_color = color
+	_objective_color = color if color.a > 0.0 else UiStyle.palette.text
 
 
 func set_slots(names: PackedStringArray, current: int) -> void:
@@ -266,7 +272,7 @@ func _text(pos: Vector2, text: String, size: float, color: Color, align: Horizon
 	if align != HORIZONTAL_ALIGNMENT_LEFT and width < 0.0:
 		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		pos.x -= tw if align == HORIZONTAL_ALIGNMENT_RIGHT else tw * 0.5
-	draw_string(f, pos + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, width, px, Color(0, 0, 0, color.a * 0.55))
+	draw_string(f, pos + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, width, px, Color(UiStyle.palette.shadow, color.a * 0.55))
 	draw_string(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, width, px, color)
 
 
@@ -286,7 +292,7 @@ func _segmented_bar(origin: Vector2, w: float, h: float, value: float, shown: fl
 	for i in BAR_SEGMENTS:
 		var x := origin.x + i * (seg + gap)
 		var r := Rect2(Vector2(x, origin.y), Vector2(seg, h))
-		_skew_rect(r, Color(UiStyle.DEEP, 0.55))
+		_skew_rect(r, Color(UiStyle.palette.deep, 0.55))
 		var lo := float(i) / BAR_SEGMENTS
 		var lost_f := clampf((shown - lo) * BAR_SEGMENTS, 0.0, 1.0)
 		var fill_f := clampf((value - lo) * BAR_SEGMENTS, 0.0, 1.0)
@@ -300,7 +306,7 @@ func _draw() -> void:
 	var c := size * 0.5
 	var s := _scale
 	if _shield_flash > 0.0 and Settings.get_value("accessibility", "reduce_flashes") != true:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(UiStyle.SHIELD, _shield_flash * 0.16))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(UiStyle.palette.shield, _shield_flash * 0.16))
 	_draw_top()
 	_draw_stats()
 	if not _alive:
@@ -314,9 +320,9 @@ func _draw() -> void:
 	_draw_vitals()
 	_draw_weapon()
 	if _protected:
-		_text(c + Vector2(0, 70 * s), tr("HUD_SPAWN_PROTECTED").to_upper(), 18, Color(UiStyle.ACCENT, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+		_text(c + Vector2(0, 70 * s), tr("HUD_SPAWN_PROTECTED").to_upper(), 18, Color(UiStyle.palette.accent, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 	if not _prompt.is_empty():
-		_text(c + Vector2(0, 110 * s), _prompt, 22, UiStyle.WARN, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(c + Vector2(0, 110 * s), _prompt, 22, UiStyle.palette.warn, HORIZONTAL_ALIGNMENT_CENTER)
 	_draw_caption()
 
 
@@ -326,26 +332,26 @@ func _draw_top() -> void:
 	var y := 14.0 * s
 	var w := 150.0 * s
 	if _timer_shown:
-		_skew_rect(Rect2(Vector2(x - w * 0.5, y), Vector2(w, 40 * s)), Color(UiStyle.DEEP, 0.6))
-		draw_rect(Rect2(Vector2(x - w * 0.5 + 6 * s, y + 40 * s), Vector2(w - 6 * s, 2 * s)), Color(UiStyle.ACCENT, 0.7))
+		_skew_rect(Rect2(Vector2(x - w * 0.5, y), Vector2(w, 40 * s)), Color(UiStyle.palette.deep, 0.6))
+		draw_rect(Rect2(Vector2(x - w * 0.5 + 6 * s, y + 40 * s), Vector2(w - 6 * s, 2 * s)), Color(UiStyle.palette.accent, 0.7))
 		var urgent := _timer_seconds <= 30
 		_text(Vector2(x, y + 31 * s), "%d:%02d" % [floori(_timer_seconds / 60.0), _timer_seconds % 60], 32,
-				UiStyle.WARN if urgent else UiStyle.TEXT, HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
+				UiStyle.palette.warn if urgent else UiStyle.palette.text, HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
 		y += 48 * s
 	if _team_scores.size() == 2:
 		# Team scores either side of the centre, ours underlined; our own
 		# score under them.
 		for t in 2:
 			var tx := x + (-44.0 if t == 0 else 44.0) * s
-			var col: Color = GameMode.team_color(t)
+			var col: Color = UiStyle.team(t)
 			_text(Vector2(tx, y + 28 * s), str(_team_scores[t]), 30, col, HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
 			# Team shape (◆ cyan, ▲ orange) so teams aren't told apart by colour alone.
 			UiStyle.draw_team_shape(self, t, Vector2(tx + (-30.0 if t == 0 else 30.0) * s, y + 18 * s), 9.0 * s, col)
 			if t == _team:
 				draw_rect(Rect2(Vector2(tx - 20 * s, y + 34 * s), Vector2(40 * s, 3 * s)), col)
-		_text(Vector2(x, y + 26 * s), "·", 24, UiStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(x, y + 26 * s), "·", 24, UiStyle.palette.text_dim, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 30 * s
-	_text(Vector2(x, y + 20 * s), tr("HUD_SCORE") % _score, 20 if _team_scores.is_empty() else 15, UiStyle.TEXT_DIM,
+	_text(Vector2(x, y + 20 * s), tr("HUD_SCORE") % _score, 20 if _team_scores.is_empty() else 15, UiStyle.palette.text_dim,
 			HORIZONTAL_ALIGNMENT_CENTER)
 	if not _objective.is_empty():
 		_text(Vector2(x, y + 44 * s), _objective, 18, _objective_color, HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
@@ -359,11 +365,11 @@ func _draw_stats() -> void:
 	var s := _scale
 	var at := Vector2(110.0, 50.0) if _touch else Vector2(16.0 * s, 26.0 * s)
 	var fps := tr("HUD_STATS_FPS") % _fps
-	var fps_col := UiStyle.TEXT if _fps >= 50 else (UiStyle.WARN if _fps >= 30 else UiStyle.DANGER)
+	var fps_col := UiStyle.palette.text if _fps >= 50 else (UiStyle.palette.warn if _fps >= 30 else UiStyle.palette.danger)
 	_text(at, fps, 16, fps_col)
 	if _rtt_ms >= 0:
 		var x := at.x + UiStyle.font_display.get_string_size(fps, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(16 * s)).x + 14.0 * s
-		var col := UiStyle.GOOD if _rtt_ms < 80 else (UiStyle.WARN if _rtt_ms < 150 else UiStyle.DANGER)
+		var col := UiStyle.palette.good if _rtt_ms < 80 else (UiStyle.palette.warn if _rtt_ms < 150 else UiStyle.palette.danger)
 		_text(Vector2(x, at.y), tr("HUD_STATS_PING") % _rtt_ms, 16, col)
 
 
@@ -376,15 +382,16 @@ func _draw_crosshair(c: Vector2) -> void:
 	var l := 9.0 * s
 	if not _scope_overlay:
 		for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			draw_line(c + d * gap, c + d * (gap + l), Color(0, 0, 0, 0.45), 4.0 * s)
-			draw_line(c + d * gap, c + d * (gap + l), Color(1, 1, 1, 0.92), 2.0 * s)
-		draw_circle(c, 1.6 * s, Color(1, 1, 1, 0.9))
+			draw_line(c + d * gap, c + d * (gap + l), Color(UiStyle.palette.shadow, 0.45), 4.0 * s)
+			draw_line(c + d * gap, c + d * (gap + l), Color(UiStyle.palette.highlight, 0.92), 2.0 * s)
+		draw_circle(c, 1.6 * s, Color(UiStyle.palette.highlight, 0.9))
 	if _reload > 0.0:
-		draw_arc(c, 26 * s, -PI * 0.5, -PI * 0.5 + TAU, 40, Color(1, 1, 1, 0.15), 3.0 * s)
-		draw_arc(c, 26 * s, -PI * 0.5, -PI * 0.5 + TAU * _reload, 40, UiStyle.ACCENT, 3.0 * s)
+		draw_arc(c, 26 * s, -PI * 0.5, -PI * 0.5 + TAU, 40, Color(UiStyle.palette.highlight, 0.15), 3.0 * s)
+		draw_arc(c, 26 * s, -PI * 0.5, -PI * 0.5 + TAU * _reload, 40, UiStyle.palette.accent, 3.0 * s)
 	if _hit_marker > 0.0:
 		var t := _hit_marker / (0.3 if _hit_kill else 0.22)
-		var hc := UiStyle.DANGER if _hit_kill else (Color.WHITE if _hit_confirmed else Color(0.7, 0.7, 0.7, 0.8))
+		var hc := UiStyle.palette.danger if _hit_kill else (UiStyle.palette.highlight if _hit_confirmed \
+			else Color(UiStyle.palette.text_dim, 0.8))
 		hc.a *= clampf(t * 2.0, 0.0, 1.0)
 		var width := (3.0 if _hit_kill else 2.5 if _hit_confirmed else 1.5) * s
 		var r0 := (9.0 + (1.0 - t) * 4.0) * s
@@ -399,7 +406,7 @@ func _draw_scope(c: Vector2) -> void:
 	var s := _scale
 	var r := minf(size.x, size.y) * 0.46
 	var far := size.length()
-	var dark := Color(0.0, 0.0, 0.0, 0.94)
+	var dark := Color(UiStyle.palette.bg, 0.94)
 	var n := 64
 	for i in n:
 		var a0 := TAU * i / n
@@ -409,8 +416,8 @@ func _draw_scope(c: Vector2) -> void:
 		draw_colored_polygon(PackedVector2Array([c + d0 * r, c + d0 * far, c + d1 * far, c + d1 * r]), dark)
 	# Lens edge: a soft dark rim.
 	for i in 4:
-		draw_arc(c, r - i * 5.0 * s, 0.0, TAU, 96, Color(0, 0, 0, 0.35 - i * 0.08), 6.0 * s)
-	var line := Color(0, 0, 0, 0.85)
+		draw_arc(c, r - i * 5.0 * s, 0.0, TAU, 96, Color(UiStyle.palette.shadow, 0.35 - i * 0.08), 6.0 * s)
+	var line := Color(UiStyle.palette.shadow, 0.85)
 	var gap := 18.0 * s
 	for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		draw_line(c + d * gap, c + d * r, line, 1.5 * s)
@@ -420,7 +427,7 @@ func _draw_scope(c: Vector2) -> void:
 			var at := c + d * (gap + k * r * 0.08)
 			var side := Vector2(d.y, d.x) * (6.0 if k % 2 == 0 else 3.5) * s
 			draw_line(at - side, at + side, line, 1.5 * s)
-	draw_circle(c, 2.2 * s, Color(UiStyle.DANGER, 0.95))
+	draw_circle(c, 2.2 * s, Color(UiStyle.palette.danger, 0.95))
 
 
 func _draw_indicators(c: Vector2) -> void:
@@ -430,13 +437,13 @@ func _draw_indicators(c: Vector2) -> void:
 		var to: Vector3 = d[0] - _view_pos
 		var rel := wrapf(atan2(-to.x, -to.z) - _view_yaw, -PI, PI)
 		var screen := -rel - PI * 0.5  # 0 = up (ahead), clockwise to the right
-		draw_arc(c, 95.0 * s, screen - 0.38, screen + 0.38, 16, Color(UiStyle.DANGER, clampf(d[1], 0.0, 1.0) * 0.9),
+		draw_arc(c, 95.0 * s, screen - 0.38, screen + 0.38, 16, Color(UiStyle.palette.danger, clampf(d[1], 0.0, 1.0) * 0.9),
 				(4.0 if reduce else 7.0) * s)
 	for g in _gunfire_sources:
 		var to: Vector3 = g[0] - _view_pos
 		var rel := wrapf(atan2(-to.x, -to.z) - _view_yaw, -PI, PI)
 		var screen := -rel - PI * 0.5
-		draw_arc(c, 118.0 * s, screen - 0.12, screen + 0.12, 6, Color(UiStyle.WARN, clampf(g[1], 0.0, 1.0) * 0.8), 4.0 * s)
+		draw_arc(c, 118.0 * s, screen - 0.12, screen + 0.12, 6, Color(UiStyle.palette.warn, clampf(g[1], 0.0, 1.0) * 0.8), 4.0 * s)
 
 
 func _draw_vitals() -> void:
@@ -444,20 +451,20 @@ func _draw_vitals() -> void:
 	var w := 300.0 * s
 	var origin := Vector2(40.0 * s, size.y - 74.0 * s) if not _touch else Vector2(40.0 * s, 96.0 * s)
 	var pulse := 0.75 + 0.25 * sin(_time * 8.0)
-	var shield_col := UiStyle.SHIELD if not _shield_rising else Color(UiStyle.SHIELD, pulse)
+	var shield_col := UiStyle.palette.shield if not _shield_rising else Color(UiStyle.palette.shield, pulse)
 	if _shield_flash > 0.0:
 		shield_col = shield_col.lerp(Color.WHITE, _shield_flash)
-	_text(origin + Vector2(0, -8 * s), tr("HUD_SHIELD"), 15, UiStyle.TEXT_DIM)
-	_text(origin + Vector2(w, -8 * s), str(ceili(_shield)), 22, UiStyle.SHIELD, HORIZONTAL_ALIGNMENT_RIGHT, UiStyle.font_display_bold)
+	_text(origin + Vector2(0, -8 * s), tr("HUD_SHIELD"), 15, UiStyle.palette.text_dim)
+	_text(origin + Vector2(w, -8 * s), str(ceili(_shield)), 22, UiStyle.palette.shield, HORIZONTAL_ALIGNMENT_RIGHT, UiStyle.font_display_bold)
 	_segmented_bar(origin, w, 16 * s, _shield / Balance.PLAYER.max_shield, _shield_shown / Balance.PLAYER.max_shield, shield_col,
-			Color(1, 1, 1, 0.55))
+			Color(UiStyle.palette.highlight, 0.55))
 	var o2 := origin + Vector2(0, 26 * s)
 	var low := _health < 40.0
-	var health_col := Color(UiStyle.DANGER, pulse) if low else UiStyle.HEALTH
+	var health_col := Color(UiStyle.palette.danger, pulse) if low else UiStyle.palette.health
 	_segmented_bar(o2, w, 10 * s, _health / Balance.PLAYER.max_health, _health_shown / Balance.PLAYER.max_health, health_col,
-			Color(UiStyle.DANGER, 0.7))
-	_text(o2 + Vector2(0, 32 * s), tr("HUD_HEALTH"), 15, UiStyle.TEXT_DIM)
-	_text(o2 + Vector2(w, 32 * s), str(ceili(_health)), 22, UiStyle.DANGER if low else UiStyle.TEXT,
+			Color(UiStyle.palette.danger, 0.7))
+	_text(o2 + Vector2(0, 32 * s), tr("HUD_HEALTH"), 15, UiStyle.palette.text_dim)
+	_text(o2 + Vector2(w, 32 * s), str(ceili(_health)), 22, UiStyle.palette.danger if low else UiStyle.palette.text,
 			HORIZONTAL_ALIGNMENT_RIGHT, UiStyle.font_display_bold)
 
 
@@ -476,15 +483,15 @@ func _draw_weapon() -> void:
 		var r := Rect2(Vector2(x, top), Vector2(chip_w, chip_h))
 		_slot_rects.append(r)
 		var active := i == _slot
-		_skew_rect(r, Color(UiStyle.ACCENT, 0.85) if active else Color(UiStyle.DEEP, 0.55))
+		_skew_rect(r, Color(UiStyle.palette.accent, 0.85) if active else Color(UiStyle.palette.deep, 0.55))
 		_text(r.position + Vector2(10 * s, 18 * s), "%d  %s" % [i + 1, _slots[i]], 15,
-				UiStyle.BG if active else UiStyle.TEXT_DIM)
+				UiStyle.palette.bg if active else UiStyle.palette.text_dim)
 		x += chip_w + 6 * s
-	_text(Vector2(right, base - 88 * s), _weapon_name, 20, UiStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(Vector2(right, base - 88 * s), _weapon_name, 20, UiStyle.palette.text_dim, HORIZONTAL_ALIGNMENT_RIGHT)
 	_text(Vector2(right - 230 * s, base - 88 * s), tr("HUD_GRENADES") % _grenades, 18,
-			UiStyle.TEXT if _grenades > 0 else Color(UiStyle.TEXT_DIM, 0.5))
+			UiStyle.palette.text if _grenades > 0 else Color(UiStyle.palette.text_dim, 0.5))
 	if _reload > 0.0:
-		_text(Vector2(right, base - 30 * s), tr("HUD_RELOADING").to_upper(), 34, UiStyle.ACCENT,
+		_text(Vector2(right, base - 30 * s), tr("HUD_RELOADING").to_upper(), 34, UiStyle.palette.accent,
 				HORIZONTAL_ALIGNMENT_RIGHT, UiStyle.font_display_bold)
 	else:
 		# Rajdhani has no ∞: the body font draws it.
@@ -492,10 +499,10 @@ func _draw_weapon() -> void:
 		var rf: Font = UiStyle.font_body if _reserve < 0 else UiStyle.font_display
 		var rsize := 34.0 if _reserve < 0 else 26.0  # ∞ is a small glyph
 		var rw := rf.get_string_size(reserve, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(rsize * s)).x
-		_text(Vector2(right, base - 24 * s), reserve, rsize, UiStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, rf)
+		_text(Vector2(right, base - 24 * s), reserve, rsize, UiStyle.palette.text_dim, HORIZONTAL_ALIGNMENT_RIGHT, rf)
 		var low := _mag <= ceili(_mag_size * 0.25)
 		_text(Vector2(right - rw - 4 * s, base - 22 * s), str(_mag), 60,
-				UiStyle.DANGER if _mag == 0 else (UiStyle.WARN if low else UiStyle.TEXT), HORIZONTAL_ALIGNMENT_RIGHT,
+				UiStyle.palette.danger if _mag == 0 else (UiStyle.palette.warn if low else UiStyle.palette.text), HORIZONTAL_ALIGNMENT_RIGHT,
 				UiStyle.font_display_bold)
 	# Magazine pips
 	var pip_w := 220.0 * s
@@ -506,17 +513,17 @@ func _draw_weapon() -> void:
 	for i in n:
 		var px := right - pip_w + i * (pw + gap)
 		draw_rect(Rect2(Vector2(px, base - 8 * s), Vector2(pw, 5 * s)),
-				Color(UiStyle.TEXT, 0.85) if i < shown else Color(1, 1, 1, 0.12))
+				Color(UiStyle.palette.text, 0.85) if i < shown else Color(UiStyle.palette.highlight, 0.12))
 
 
 func _draw_respawn(c: Vector2) -> void:
 	var s := _scale
 	var secs := ceili(_respawn_ticks / float(Sim.TICK_RATE))
 	if secs > 3600:  # co-op: back when the wave is cleared, not on a timer
-		_text(c + Vector2(0, 90 * s), tr("HUD_WAVE_WAIT").to_upper(), 20, UiStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(c + Vector2(0, 90 * s), tr("HUD_WAVE_WAIT").to_upper(), 20, UiStyle.palette.text_dim, HORIZONTAL_ALIGNMENT_CENTER)
 		return
-	_text(c + Vector2(0, 90 * s), tr("HUD_RESPAWN_LABEL").to_upper(), 20, UiStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	_text(c + Vector2(0, 150 * s), str(maxi(secs, 0)), 64, UiStyle.TEXT, HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
+	_text(c + Vector2(0, 90 * s), tr("HUD_RESPAWN_LABEL").to_upper(), 20, UiStyle.palette.text_dim, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(c + Vector2(0, 150 * s), str(maxi(secs, 0)), 64, UiStyle.palette.text, HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
 
 
 ## `dead`: above the respawn countdown, clear of the next-spawn weapon chips
@@ -531,5 +538,5 @@ func _draw_caption(dead := false) -> void:
 	var px := roundi(19 * s)
 	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var pos := Vector2(size.x * 0.5, size.y * 0.5 + 40 * s if dead else size.y - 150 * s)
-	draw_rect(Rect2(pos - Vector2(tw * 0.5 + 12 * s, 24 * s), Vector2(tw + 24 * s, 34 * s)), Color(0, 0, 0, 0.6 * a))
-	draw_string(f, pos - Vector2(tw * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(1.0, 0.95, 0.75, a))
+	draw_rect(Rect2(pos - Vector2(tw * 0.5 + 12 * s, 24 * s), Vector2(tw + 24 * s, 34 * s)), Color(UiStyle.palette.shadow, 0.6 * a))
+	draw_string(f, pos - Vector2(tw * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(UiStyle.palette.accent_ink, a))

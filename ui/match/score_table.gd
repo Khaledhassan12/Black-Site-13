@@ -43,7 +43,7 @@ func set_rows(headers: Array, rows: Array, highlight_row: int, row_colors: Array
 	add_theme_constant_override("h_separation", 28)
 	add_theme_constant_override("v_separation", 1 if dense else 8)
 	for h in headers:
-		add_child(_cell(tr(h).to_upper(), UiStyle.TEXT_DIM, 17, h == headers[0]))
+		add_child(_cell(tr(h).to_upper(), UiStyle.palette.text_dim, 17, h == headers[0]))
 	for i in rows.size():
 		var color := _row_color(i, highlight_row, row_colors)
 		for j in rows[i].size():
@@ -54,7 +54,7 @@ func set_rows(headers: Array, rows: Array, highlight_row: int, row_colors: Array
 func _row_color(i: int, highlight_row: int, row_colors: Array) -> Color:
 	if i < row_colors.size():
 		return row_colors[i]
-	return UiStyle.ACCENT if i == highlight_row else UiStyle.TEXT
+	return UiStyle.palette.accent if i == highlight_row else UiStyle.palette.text
 
 
 func _text(rows: Array, i: int, j: int, highlight_row: int, row_colors: Array) -> String:

@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="IONFALL"
-config/version="1.0.2"
+config/name="Black Site 13"
+config/version="1.0.3"
 run/main_scene="res://core/boot.tscn"
 run/flush_stdout_on_print=true
 config/quit_on_go_back=false
@@ -34,6 +34,7 @@ BuildInfo="*res://core/build_info.gd"
 Settings="*res://core/settings.gd"
 Profile="*res://core/profile.gd"
 Diagnostics="*res://core/diagnostics.gd"
+ColorEngine="*res://core/color_engine.gd"
 UiStyle="*res://ui/theme/ui_style.gd"
 EOSGRuntime="*res://net/online/eos_runtime.gd"
 Online="*res://core/online.gd"

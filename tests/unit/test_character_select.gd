@@ -47,7 +47,7 @@ func test_panel_picks_and_saves() -> void:
 	assert_eq(MatchConfig.profile_character(), 1)
 	panel._pick_character(-1)
 	assert_eq(Settings.get_value("profile", "character"), CharacterRig.SELECTABLE[-1], "wraps backwards")
-	assert_eq(panel.preview_color(), UiStyle.ACCENT, "auto previews in the accent")
+	assert_eq(panel.preview_color(), UiStyle.palette.accent, "auto previews in the accent")
 	panel._pick_color(3)
 	assert_eq(MatchConfig.profile_color(), 3)
 	assert_eq(panel.preview_color(), PlayerVisual.PALETTE[3])

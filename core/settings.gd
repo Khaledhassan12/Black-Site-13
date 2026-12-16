@@ -73,6 +73,10 @@ const DEFAULTS := {
 		"vignette": 1.0,  ## low-health vignette intensity
 		"captions": true,
 	},
+	"appearance": {
+		"mode": "ionfall",  ## ionfall / system / morning / night (ThemeCatalogue.MODES)
+		"accent": "gold",  ## the accent inside that mode (ThemeCatalogue.accents)
+	},
 	"audio": {
 		"master": 1.0,
 		"music": 0.7,

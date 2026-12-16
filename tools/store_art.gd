@@ -48,7 +48,7 @@ func _feature_graphic(icon: Image) -> void:
 	var shade := TextureRect.new()
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	g.colors = PackedColorArray([Color(UiStyle.BG, 0.92), Color(UiStyle.BG, 0.55), Color(UiStyle.BG, 0.0)])
+	g.colors = PackedColorArray([Color(UiStyle.palette.bg, 0.92), Color(UiStyle.palette.bg, 0.55), Color(UiStyle.palette.bg, 0.0)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.fill_to = Vector2(1, 0)

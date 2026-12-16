@@ -1,6 +1,6 @@
 # Data flows review (Play Data Safety, PLAN §3.18)
 
-Reviewed against the v1.0 code on 2026-10-22. IONFALL has no accounts of
+Reviewed against the v1.0 code on 2026-10-22. Black Site 13 has no accounts of
 its own, no analytics, ads, crash reporting or HTTP requests. Everything
 that leaves the device is listed here.
 
@@ -13,7 +13,7 @@ that leaves the device is listed here.
 | Host's game name ("Name's game"), map, mode, player count | Everyone on the local network (UDP broadcast) | Hosting on LAN | `Discovery` |
 | Gameplay traffic (movement, shots) | The host / other players, directly or through Epic relays | Playing | `Transport` |
 | **Epic Online Services** (internet play only): an anonymous device credential created by the EOS SDK, the device model string (e.g. "Android M2012K11AI"), the player name as display name, and the resulting EOS product user ID | Epic Games (service provider) | Signing in to play online (first use of Host → Internet or Join Game) | `net/online/eos_backend.gd` |
-| EOS lobby attributes: invite code, game name, map, mode, player count, build compatibility hash | Epic Games; visible to every IONFALL player browsing online games | Hosting online | `host_async`, `update_async` |
+| EOS lobby attributes: invite code, game name, map, mode, player count, build compatibility hash | Epic Games; visible to every Black Site 13 player browsing online games | Hosting online | `host_async`, `update_async` |
 | IP address | Epic (sign-in, relays); other players on direct P2P or LAN connections | Online / LAN play | network layer |
 
 ## What stays on the device

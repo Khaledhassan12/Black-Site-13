@@ -36,6 +36,11 @@ jobs:
       - name: Layer check (simulation/presentation split)
         run: python3 tools/check_layers.py
 
+      # Every colour comes from the theme (docs/decisions/0007-colour-engine.md);
+      # a literal in a UI file is a colour that would survive a theme change.
+      - name: Colour check (nothing hardcodes a colour)
+        run: python3 tools/check_colours.py
+
       - name: Unit tests
         run: |
           set -o pipefail

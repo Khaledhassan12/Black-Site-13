@@ -1,5 +1,5 @@
 keys,en
-MENU_TITLE,IONFALL
+MENU_TITLE,Black Site 13
 MENU_PLAY,Play
 MENU_HOST,Host Game
 MENU_JOIN,Join Game
@@ -390,3 +390,33 @@ TIP_POWER,The Rail Sniper and Arc Launcher are power weapons: find them on the m
 TIP_GRENADE,A frag grenade flushes enemies out of cover.
 TIP_CTF,"In Capture the Flag, three captures win."
 TIP_BOTS,Bots fill empty places. Pick their number and difficulty next to the map.
+SETTINGS_TAB_APPEARANCE,Appearance
+SETTING_THEME,Theme
+SETTING_THEME_ACCENT,Accent
+SETTING_THEME_SOURCE,Colour source
+SETTING_THEME_PREVIEW,Preview
+SETTING_THEME_IONFALL,BSite 13
+SETTING_THEME_SYSTEM,Follow System
+SETTING_THEME_MORNING,Morning
+SETTING_THEME_NIGHT,Night
+SETTING_ACCENT_GOLD,Gold
+SETTING_ACCENT_GREEN,Green
+SETTING_ACCENT_YELLOW,Yellow
+SETTING_ACCENT_RED,Red
+SETTING_ACCENT_BLACK,Black
+SETTING_ACCENT_WHITE,White
+SETTING_THEME_SOURCE_WALLPAPER,From your wallpaper
+SETTING_THEME_SOURCE_ACCENT,From your system accent
+SETTING_THEME_SOURCE_NONE,This device does not share its colours
+SETTING_THEME_NOTE,The theme applies at once and is kept for the next start.
+SETTING_THEME_SAMPLE_TITLE,IONFALL
+SETTING_THEME_SAMPLE_BODY,Body text reads at 4.5:1 or better in every theme.
+SETTING_THEME_SAMPLE_DIM,Secondary text
+SETTING_THEME_SAMPLE_BUTTON,Play
+SETTING_THEME_SAMPLE_TEAMS,Teams
+NAME_FULL,Black Site 13
+NAME_MEDIUM,BSite 13
+NAME_SHORT,BSite
+NAME_COMPACT,BS13
+NAME_MARK,13B
+NAME_STUDIO,Khaled Banzema Productions

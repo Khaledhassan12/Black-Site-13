@@ -1,6 +1,6 @@
 # Google Play store listing (draft)
 
-**App name (30):** IONFALL: Arena Shooter
+**App name (30):** Black Site 13: Arena Shooter
 
 **Short description (80):** Fast sci-fi arena FPS. Play bots, LAN or online with friends. No ads.
 

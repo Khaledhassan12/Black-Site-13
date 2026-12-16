@@ -36,13 +36,13 @@ func _init() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP  # nothing behind takes input while loading
 	add_child(root)
 	var bg := ColorRect.new()
-	bg.color = UiStyle.BG
+	bg.color = UiStyle.palette.bg
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_art.modulate = Color(0.62, 0.68, 0.75)
+	_art.modulate = UiStyle.palette.text_dim
 	root.add_child(_art)
 	root.add_child(_shade(Vector2(0, 0), Vector2(0, 1), [0.0, 0.45, 1.0], [0.25, 0.35, 0.97]))  # top to bottom
 	root.add_child(_shade(Vector2(0, 0), Vector2(1, 0), [0.0, 0.6], [0.75, 0.0]))  # left to right
@@ -66,7 +66,7 @@ func _init() -> void:
 	var brand := UiStyle.label("MENU_TITLE", &"DimLabel")
 	brand.add_theme_font_override("font", UiStyle.font_display_bold)
 	brand.add_theme_font_size_override("font_size", 26)
-	brand.add_theme_color_override("font_color", UiStyle.ACCENT)
+	brand.add_theme_color_override("font_color", UiStyle.palette.accent)
 	column.add_child(brand)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -74,11 +74,11 @@ func _init() -> void:
 	column.add_child(spacer)
 	var badge := PanelContainer.new()
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	badge.add_theme_stylebox_override("panel", UiStyle.box(UiStyle.ACCENT, UiStyle.ACCENT, 0, UiStyle.SKEW, 14, 2))
+	badge.add_theme_stylebox_override("panel", UiStyle.box(UiStyle.palette.accent, UiStyle.palette.accent, 0, UiStyle.SKEW, 14, 2))
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mode.add_theme_font_override("font", UiStyle.font_display_bold)
 	_mode.add_theme_font_size_override("font_size", 24)
-	_mode.add_theme_color_override("font_color", UiStyle.BG)
+	_mode.add_theme_color_override("font_color", UiStyle.palette.bg)
 	badge.add_child(_mode)
 	column.add_child(badge)
 	_map.add_theme_font_size_override("font_size", 72)
@@ -99,10 +99,10 @@ func _init() -> void:
 	_tip.size_flags_stretch_ratio = 1.6
 	_tip.size_flags_vertical = Control.SIZE_SHRINK_END
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tip.add_theme_color_override("font_color", Color(UiStyle.TEXT, 0.85))
+	_tip.add_theme_color_override("font_color", Color(UiStyle.palette.text, 0.85))
 	bottom.add_child(_tip)
 	_percent.add_theme_font_size_override("font_size", 30)
-	_percent.add_theme_color_override("font_color", UiStyle.ACCENT)
+	_percent.add_theme_color_override("font_color", UiStyle.palette.accent)
 	_percent.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_percent.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_percent.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -164,7 +164,7 @@ static func _shade(from: Vector2, to: Vector2, offsets: Array, alphas: Array) ->
 	g.offsets = PackedFloat32Array(offsets)
 	var colors := PackedColorArray()
 	for a: float in alphas:
-		colors.append(Color(UiStyle.BG, a))
+		colors.append(Color(UiStyle.palette.bg, a))
 	g.colors = colors
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
@@ -218,7 +218,7 @@ class _Deco extends Control:
 	var cover: LoadingCover
 
 	func _draw() -> void:
-		var accent := UiStyle.ACCENT
+		var accent := UiStyle.palette.accent
 		var m := 28.0
 		var arm := 34.0
 		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
@@ -238,11 +238,11 @@ class _Deco extends Control:
 			draw_colored_polygon(_slant(fill, skew), Color(accent, 0.9))
 			# A bright head that pulses.
 			var head := Rect2(fill.end.x - 14, bar.position.y - 3, 14, bar.size.y + 6)
-			draw_colored_polygon(_slant(head, skew), Color(1, 1, 1, 0.55 + 0.35 * sin(cover._time * 8.0)))
+			draw_colored_polygon(_slant(head, skew), Color(UiStyle.palette.highlight, 0.55 + 0.35 * sin(cover._time * 8.0)))
 		# Segment ticks over the track.
 		for i in range(1, 20):
 			var x := bar.position.x + bar.size.x * i / 20.0
-			draw_line(Vector2(x, bar.position.y), Vector2(x - skew, bar.end.y), Color(UiStyle.BG, 0.6), 2.0)
+			draw_line(Vector2(x, bar.position.y), Vector2(x - skew, bar.end.y), Color(UiStyle.palette.bg, 0.6), 2.0)
 		# Spinner: three arcs turning at different speeds, right of the bar.
 		var c := Vector2(size.x - 72 - 26, size.y - 59)
 		for i in 3:

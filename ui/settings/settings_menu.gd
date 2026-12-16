@@ -80,16 +80,17 @@ var _tabs: TabContainer
 var _controls: Dictionary = {}  ## "section/key" -> control, refreshed when a preset changes values
 var _key_buttons: Dictionary = {}  ## action -> Button
 var _touch_editor: TouchLayoutEditor
+var _mode_row: HBoxContainer
+var _accent_row: HBoxContainer
+var _source_label: Label
+var _preview: VBoxContainer
 
 
 func _init() -> void:
 	InputAdapter.apply_keymap()
+	UiStyle.bind(self)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(UiStyle.BG, 0.94)
-	style.set_content_margin_all(32)
-	style.content_margin_left = 72
-	add_theme_stylebox_override("panel", style)
+	_restyle()
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 12)
 	add_child(root)
@@ -100,10 +101,12 @@ func _init() -> void:
 	root.add_child(tabs)
 	for tab in SCHEMA:
 		tabs.add_child(_build_tab(tab, SCHEMA[tab]))
+	tabs.add_child(_build_appearance_tab())
 	if not Platform.is_mobile():
 		tabs.add_child(_build_keys_tab())
 	tabs.add_child(_build_about_tab())
 	Events.settings_changed.connect(_refresh_control)
+	ColorEngine.changed.connect(_on_theme_changed)
 	var done := UiStyle.menu_button("SETTINGS_DONE", &"PrimaryButton")
 	done.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	done.custom_minimum_size.x = 260
@@ -121,9 +124,18 @@ func open_touch_editor() -> void:
 	_touch_editor.open()
 
 
+## The Appearance tab (dev tooling: screenshots of every theme).
+func show_appearance() -> void:
+	for i in _tabs.get_tab_count():
+		if _tabs.get_tab_title(i) == tr("SETTINGS_TAB_APPEARANCE"):
+			_tabs.current_tab = i
+			return
+
+
 func open() -> void:
 	visible = true
 	_refresh_host_cap_button()
+	_refresh_appearance()
 	var tab := Platform.get_user_arg("--settings-tab")  # dev: screenshots of a tab
 	if tab.is_valid_int():
 		_tabs.current_tab = clampi(tab.to_int(), 0, _tabs.get_tab_count() - 1)
@@ -214,6 +226,175 @@ func _rebuild_host_cap_choice() -> void:
 	opt.item_selected.connect(func(i: int) -> void:
 		Settings.set_value("profile", "host_cap", choices[i])
 		check_host_cap())
+
+
+## The screen's own panel: the theme's base colour, re-applied when the theme
+## changes under it (the screen stays open while the player picks one). The
+## override below raises NOTIFICATION_THEME_CHANGED itself, so the guard keeps
+## that from recursing.
+var _restyling := false
+
+
+func _restyle() -> void:
+	if _restyling:
+		return
+	_restyling = true
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(UiStyle.palette.bg, 0.94)
+	style.set_content_margin_all(32)
+	style.content_margin_left = 72
+	add_theme_stylebox_override("panel", style)
+	_restyling = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and is_inside_tree():
+		_restyle()
+
+
+func _on_theme_changed(_palette: Palette) -> void:
+	_refresh_appearance()
+
+
+## Appearance: the colour engine (ThemeCatalogue). A pick applies at once, so
+## the whole screen is the live preview, and the card under the chips shows
+## the theme's roles side by side.
+func _build_appearance_tab() -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.name = tr("SETTINGS_TAB_APPEARANCE")
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_right", 24)
+	scroll.add_child(margin)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 14)
+	margin.add_child(column)
+	_mode_row = HBoxContainer.new()
+	_mode_row.add_theme_constant_override("separation", 8)
+	column.add_child(_appearance_row("SETTING_THEME", _mode_row))
+	_accent_row = HBoxContainer.new()
+	_accent_row.add_theme_constant_override("separation", 8)
+	column.add_child(_appearance_row("SETTING_THEME_ACCENT", _accent_row))
+	_source_label = UiStyle.label("", &"DimLabel")
+	column.add_child(_appearance_row("SETTING_THEME_SOURCE", _source_label))
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
+	_preview = VBoxContainer.new()
+	_preview.add_theme_constant_override("separation", 10)
+	card.add_child(_preview)
+	column.add_child(card)
+	column.add_child(UiStyle.label("SETTING_THEME_NOTE", &"DimLabel"))
+	_refresh_appearance()
+	return scroll
+
+
+func _appearance_row(title_key: String, content: Control) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var label := UiStyle.label(title_key)
+	label.custom_minimum_size.x = 240
+	row.add_child(label)
+	row.add_child(content)
+	return row
+
+
+## Chips and the preview card, rebuilt from the theme that is live: on open,
+## on every pick, and when Follow System picks up a new wallpaper.
+func _refresh_appearance() -> void:
+	if _mode_row == null:
+		return
+	for child: Node in _mode_row.get_children():
+		child.queue_free()
+	var mode := ColorEngine.mode()
+	for pick: String in ThemeCatalogue.MODES:
+		_mode_row.add_child(_chip("SETTING_THEME_" + pick.to_upper(), pick == mode,
+				_pick_mode.bind(pick), Color(0.0, 0.0, 0.0, 0.0)))
+	for child: Node in _accent_row.get_children():
+		child.queue_free()
+	var accents := ThemeCatalogue.accents(mode)
+	for pick: String in accents:
+		var spec: Dictionary = ThemeCatalogue.THEMES[mode]["accents"][pick]
+		_accent_row.add_child(_chip("SETTING_ACCENT_" + pick.to_upper(), pick == ColorEngine.accent(),
+				_pick_accent.bind(pick), spec["accent"]))
+	_accent_row.get_parent().visible = not accents.is_empty()
+	_source_label.text = tr("SETTING_THEME_SOURCE_" + ColorEngine.system_source().to_upper())
+	_source_label.get_parent().visible = mode == ThemeCatalogue.SYSTEM
+	_build_preview()
+
+
+func _chip(text_key: String, on: bool, action: Callable, swatch: Color) -> Button:
+	var b := UiStyle.menu_button(text_key, &"ChipButton")
+	b.toggle_mode = true
+	b.button_pressed = on
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(160, 42)
+	if swatch.a > 0.0:
+		# The accent itself as the chip's outline, so the swatch is the colour.
+		b.add_theme_stylebox_override("normal",
+				UiStyle.box(Color(UiStyle.palette.panel, 0.85), swatch, 2, UiStyle.SKEW, 16, 6))
+	b.pressed.connect(action)
+	return b
+
+
+func _pick_mode(mode: String) -> void:
+	ColorEngine.set_theme(mode)
+
+
+func _pick_accent(accent: String) -> void:
+	ColorEngine.set_theme(ColorEngine.mode(), accent)
+
+
+## What the roles look like together, in the live theme.
+func _build_preview() -> void:
+	for child: Node in _preview.get_children():
+		child.queue_free()
+	var palette := UiStyle.palette
+	# The card shows each role as the role it is: the title is the game's own
+	# name from the ladder, so it never goes stale on its own.
+	_preview.add_child(UiStyle.label("NAME_FULL", &"HeaderLabel"))
+	_preview.add_child(UiStyle.label("SETTING_THEME_SAMPLE_BODY"))
+	_preview.add_child(UiStyle.label("SETTING_THEME_SAMPLE_DIM", &"DimLabel"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	# A live-looking pair: the primary button with its accent fill and on-accent
+	# label, and a chip in its chosen state. Disabled ones read as switched off
+	# and would sell the opposite of what the card is for.
+	var sample := UiStyle.menu_button("SETTING_THEME_SAMPLE_BUTTON", &"PrimaryButton")
+	sample.custom_minimum_size = Vector2(200, 50)
+	sample.focus_mode = Control.FOCUS_NONE
+	row.add_child(sample)
+	# A chip is not a button: the same accent, but a tinted plate with an
+	# accent border and the accent's ink, so the card shows the difference
+	# between the big button and a selectable chip.
+	var chip := UiStyle.menu_button("SETTING_THEME_SAMPLE_TEAMS", &"ChipButton")
+	chip.toggle_mode = true
+	chip.button_pressed = true
+	chip.focus_mode = Control.FOCUS_NONE
+	chip.custom_minimum_size = Vector2(160, 42)
+	var face := UiStyle.box(Color(palette.accent, 0.18), palette.accent, 1, UiStyle.SKEW, 16, 6)
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		chip.add_theme_stylebox_override(state, face)
+	for slot in ["font_color", "font_pressed_color", "font_hover_pressed_color", "font_hover_color"]:
+		chip.add_theme_color_override(slot, palette.accent_ink)
+	row.add_child(chip)
+	# The two default teams, as the HUD and the scoreboard draw them: the
+	# team's own colour on the theme's team plate.
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", UiStyle.box(palette.team_plate, Color.TRANSPARENT, 0,
+			UiStyle.SKEW, 10, 4))
+	var shapes := HBoxContainer.new()
+	shapes.add_theme_constant_override("separation", 8)
+	for team in 2:
+		var shape := TextureRect.new()
+		shape.texture = UiStyle.team_shape_texture(team, 28)
+		shape.custom_minimum_size = Vector2(28, 28)
+		shape.self_modulate = UiStyle.team(team)
+		shapes.add_child(shape)
+	plate.add_child(shapes)
+	row.add_child(plate)
+	_preview.add_child(row)
 
 
 func _build_tab(tab_name: String, rows: Array) -> Control:

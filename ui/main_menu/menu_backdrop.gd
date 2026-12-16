@@ -20,7 +20,8 @@ const GROUP := "menu_backdrop"
 signal backdrop_ready
 
 const RUNNERS := 4
-const COLORS := [Color("ffc830"), Color("f97415"), Color("4fd08a"), Color("ffb020")]
+## Runner tints come from the theme (Palette.glow), so the menu's figures
+## wear the accent of whatever theme is live.
 ## The still the menu opens on.
 const STILL := "res://ui/main_menu/backdrop_still.png"
 ## Frames the menu gets to itself before the live map starts loading.
@@ -29,7 +30,7 @@ const BACKDROP_DELAY_FRAMES := 2
 const FADE_S := 0.4
 ## Behind the menu when there is no still and the map is not in yet: the
 ## menu's own dark base, not the engine's grey clear colour.
-const EMPTY_BG := Color(0.0392, 0.0314, 0.0196)
+## Behind the menu before the still or the map is in: the theme's own base.
 const CAMERA_FOV := 62.0
 
 var _camera := Camera3D.new()
@@ -54,7 +55,7 @@ func _ready() -> void:
 	add_child(_blobs)
 	_time = 0.0  # the angle the still was rendered from
 	_clear_color = RenderingServer.get_default_clear_color()
-	RenderingServer.set_default_clear_color(EMPTY_BG)
+	RenderingServer.set_default_clear_color(UiStyle.palette.bg)
 	_show_still()
 	_process(0.0)
 	_start_backdrop()
@@ -123,7 +124,7 @@ func _show_backdrop(scene: PackedScene) -> void:
 	for i in RUNNERS:
 		var v := PlayerVisual.new()
 		add_child(v)
-		v.setup("", false, COLORS[i % COLORS.size()], i)
+		v.setup("", false, UiStyle.palette.glow[i % UiStyle.palette.glow.size()], i)
 		v.hide_nameplate()
 		_runners.append(v)
 	RenderingServer.set_default_clear_color(_clear_color)

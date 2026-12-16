@@ -63,6 +63,7 @@ var _update_notice: UpdateNotice
 
 
 func _ready() -> void:
+	UiStyle.bind(self)
 	Settings.set_menu_mode(true)
 	var music := AudioStreamPlayer.new()
 	music.stream = load("res://audio/generated/menu_theme.wav")
@@ -72,7 +73,7 @@ func _ready() -> void:
 	music.play()
 	_version_label.text = BuildInfo.display_string()
 	# Sub-screens dim the backdrop so their content reads well.
-	_dim.color = UiStyle.BG
+	_dim.color = UiStyle.palette.bg
 	_dim.modulate.a = 0.0
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -174,10 +175,16 @@ func _build_home() -> void:
 	column.add_child(title)
 	var bar := ColorRect.new()
 	bar.name = "TitleBar"
-	bar.color = UiStyle.ACCENT
+	bar.color = UiStyle.palette.accent
 	bar.custom_minimum_size = Vector2(120, 4)
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(bar)
+	# The producer's credit: a signature under the name, not a second title.
+	var studio := UiStyle.label("NAME_STUDIO", &"DimLabel")
+	studio.name = "Studio"
+	studio.add_theme_font_size_override("font_size", 15)
+	studio.modulate.a = 0.8
+	column.add_child(studio)
 	# The browser build is single player only: no LAN or internet play there.
 	var tagline := UiStyle.label("MENU_TAGLINE_WEB" if Platform.is_web() else "MENU_TAGLINE", &"DimLabel")
 	tagline.add_theme_font_size_override("font_size", 20)
@@ -190,12 +197,12 @@ func _build_home() -> void:
 	_notices.add_theme_constant_override("separation", 6)
 	column.add_child(_notices)
 	_status = UiStyle.label("")
-	_status.add_theme_color_override("font_color", UiStyle.DANGER)
+	_status.add_theme_color_override("font_color", UiStyle.palette.danger)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.visible = false
 	_notices.add_child(_status)
 	var storage := UiStyle.label("MENU_PROFILE_NOT_SAVED")
-	storage.add_theme_color_override("font_color", UiStyle.WARN)
+	storage.add_theme_color_override("font_color", UiStyle.palette.warn)
 	storage.visible = not Platform.storage_available
 	_notices.add_child(storage)
 	_update_notice = UpdateNotice.new()
@@ -216,11 +223,11 @@ func _build_home() -> void:
 		# available; elsewhere Host opens a LAN lobby directly.
 		var host := _card(cards, "MENU_HOST", "MENU_HOST_SUB" if Online.available() else "MENU_HOST_LAN_SUB",
 				"host", _show.bind(Page.HOST) if Online.available() else _host_lobby.bind(false))
-		host.accent = UiStyle.GOOD
+		host.accent = UiStyle.palette.good
 		_opener[Page.HOST] = host
 	var join := _card(cards, "MENU_JOIN", "MENU_JOIN_SUB_WEB" if Platform.is_web() else "MENU_JOIN_SUB", "join",
 			_show.bind(Page.JOIN))
-	join.accent = UiStyle.SECONDARY
+	join.accent = UiStyle.palette.secondary
 	_opener[Page.JOIN] = join
 
 
@@ -368,7 +375,7 @@ func _build_host() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(row)
 	var lan := _card(row, "MENU_HOST_LAN", "MENU_HOST_LAN_SUB", "lan", _host_lobby.bind(false))
-	lan.accent = UiStyle.GOOD
+	lan.accent = UiStyle.palette.good
 	var online := _card(row, "MENU_HOST_ONLINE", "MENU_HOST_ONLINE_SUB", "online", _host_lobby.bind(true))
 	if not Platform.is_mobile():
 		lan.custom_minimum_size = HOST_CARD_DESKTOP
@@ -444,7 +451,7 @@ func _build_join() -> void:
 	_watch_toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_watch_toggle)
 	_join_status = UiStyle.label("")
-	_join_status.add_theme_color_override("font_color", UiStyle.DANGER)
+	_join_status.add_theme_color_override("font_color", UiStyle.palette.danger)
 	_join_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_join_status)
 	_first[Page.JOIN] = _address_edit
@@ -727,7 +734,7 @@ func _game_row(kind: String, title: String, mode: String, map: String, players: 
 	var thumb: Texture2D = load(Maps.LIST[map].thumb) if Maps.has(map) and Maps.LIST[map].has("thumb") else null
 	var row := MenuTile.make(heading, details, kind, thumb)
 	row.set_meta("ui_key", heading + " · " + details)
-	row.accent = UiStyle.GOOD if lobby else UiStyle.SECONDARY
+	row.accent = UiStyle.palette.good if lobby else UiStyle.palette.secondary
 	row.custom_minimum_size.y = 96
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_game_list.add_child(row)

@@ -92,7 +92,7 @@ func _refresh() -> void:
 			_secondary.visible = false
 		Updater.State.FAILED:
 			_status.text = tr("UPDATE_FAILED") % Updater.error
-			_status.add_theme_color_override("font_color", UiStyle.WARN)
+			_status.add_theme_color_override("font_color", UiStyle.palette.warn)
 			_primary.text = "UPDATE_RETRY"
 			_secondary.text = "UPDATE_LATER"
 		_:

@@ -17,7 +17,7 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
-	add_theme_stylebox_override("panel", UiStyle.panel(Color(UiStyle.BG, 0.88), UiStyle.ACCENT, 28))
+	add_theme_stylebox_override("panel", UiStyle.panel(Color(UiStyle.palette.bg, 0.88), UiStyle.palette.accent, 28))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	add_child(box)
@@ -88,7 +88,7 @@ func show_results(results: Dictionary, local_id: int) -> void:
 		var wt: int = results.get("winner_team", GameMode.NO_TEAM)
 		if wt == GameMode.NO_TEAM:
 			title.text = tr("RESULTS_DRAW").to_upper()
-			title.add_theme_color_override("font_color", UiStyle.TEXT)
+			title.add_theme_color_override("font_color", UiStyle.palette.text)
 		elif wt == my_team:
 			title.text = tr("RESULTS_VICTORY").to_upper()
 			title.add_theme_color_override("font_color", GameMode.team_color(wt))
@@ -97,13 +97,13 @@ func show_results(results: Dictionary, local_id: int) -> void:
 			title.add_theme_color_override("font_color", GameMode.team_color(wt))
 	elif results.winner == 0:
 		title.text = tr("RESULTS_DRAW").to_upper()
-		title.add_theme_color_override("font_color", UiStyle.TEXT)
+		title.add_theme_color_override("font_color", UiStyle.palette.text)
 	elif results.winner == local_id:
 		title.text = tr("RESULTS_VICTORY").to_upper()
-		title.add_theme_color_override("font_color", UiStyle.ACCENT)
+		title.add_theme_color_override("font_color", UiStyle.palette.accent)
 	else:
 		title.text = (tr("RESULTS_WINNER") % winner_name).to_upper()
-		title.add_theme_color_override("font_color", UiStyle.WARN)
+		title.add_theme_color_override("font_color", UiStyle.palette.warn)
 	_xp_box.visible = false
 	modulate.a = 0.0
 	scale = Vector2(0.96, 0.96)
@@ -118,7 +118,7 @@ func show_results(results: Dictionary, local_id: int) -> void:
 		var cleared: int = results.team_scores[GameMode.HUMANS]
 		var won: bool = results.get("winner_team", GameMode.NO_TEAM) == GameMode.HUMANS
 		title.text = (tr("WAVES_VICTORY") % Balance.MODES.wave_count if won else tr("WAVES_DEFEAT") % (cleared + 1)).to_upper()
-		title.add_theme_color_override("font_color", UiStyle.ACCENT if won else UiStyle.WARN)
+		title.add_theme_color_override("font_color", UiStyle.palette.accent if won else UiStyle.palette.warn)
 		footer.text = ""
 	visible = true
 
@@ -134,7 +134,7 @@ static func _sorted(players: Array) -> Array:
 
 
 static func _team_color(team: int) -> Color:
-	return GameMode.team_color(team) if team < 2 else UiStyle.TEXT
+	return GameMode.team_color(team) if team < 2 else UiStyle.palette.text
 
 
 ## "CYAN 12 · 9 ORANGE"
@@ -152,7 +152,7 @@ func show_xp(gained: int, total_xp: int) -> void:
 	var after := ProfileData.level_for(total_xp)
 	_xp_box.visible = true
 	_xp_label.text = "+%d XP" % gained
-	_xp_label.add_theme_color_override("font_color", UiStyle.ACCENT)
+	_xp_label.add_theme_color_override("font_color", UiStyle.palette.accent)
 	_xp_bar.max_value = before.needed
 	_xp_bar.value = before.into
 	var tween := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -167,7 +167,7 @@ func show_xp(gained: int, total_xp: int) -> void:
 				for key in unlocked:
 					names.append(tr(key))
 				_xp_label.text += "\n" + tr("RESULTS_UNLOCKED") % ", ".join(names)
-			_xp_label.add_theme_color_override("font_color", UiStyle.WARN)
+			_xp_label.add_theme_color_override("font_color", UiStyle.palette.warn)
 			_xp_bar.max_value = after.needed
 			_xp_bar.value = 0.0)
 	tween.tween_property(_xp_bar, "value", float(after.into), 0.9)

@@ -74,15 +74,15 @@ func _draw_plate(v: PlayerVisual, at: Vector2, scale: float, alpha: float) -> vo
 	var text_size := line.get_size()
 	var text_at := at - Vector2(text_size.x * 0.5, text_size.y)
 	var color := Color(v.nameplate_color, v.nameplate_color.a * alpha)
-	line.draw_outline(get_canvas_item(), text_at, maxi(3, size / 4), Color(0, 0, 0, alpha))
+	line.draw_outline(get_canvas_item(), text_at, maxi(3, size / 4), Color(UiStyle.palette.shadow, alpha))
 	line.draw(get_canvas_item(), text_at, color)
 	# The bar under the name: shield while it holds, then health.
 	var bar := (BAR_METRES * scale * k).max(Vector2(24.0, 3.0))
 	var bar_at := at + Vector2(-bar.x * 0.5, 2.0)
-	draw_rect(Rect2(bar_at, bar), Color(0, 0, 0, 0.6 * alpha))
+	draw_rect(Rect2(bar_at, bar), Color(UiStyle.palette.shadow, 0.6 * alpha))
 	if v.bar_fraction > 0.0:
 		var fill := Rect2(bar_at + Vector2.ONE, Vector2((bar.x - 2.0) * v.bar_fraction, bar.y - 2.0))
-		draw_rect(fill, Color(UiStyle.SHIELD if v.bar_on_shield else UiStyle.DANGER, alpha))
+		draw_rect(fill, Color(UiStyle.palette.shield if v.bar_on_shield else UiStyle.palette.danger, alpha))
 	# TDM: the team's shape above the name (never colour alone, PLAN §3.16).
 	if v.nameplate_team >= 0 and v.nameplate_team < GameMode.TEAM_SHAPES.size():
 		if not _shapes.has(v.nameplate_team):

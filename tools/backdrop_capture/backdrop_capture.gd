@@ -49,7 +49,7 @@ func _ready() -> void:
 	for i in MenuBackdrop.RUNNERS:
 		var v := PlayerVisual.new()
 		add_child(v)
-		v.setup("", false, MenuBackdrop.COLORS[i % MenuBackdrop.COLORS.size()], i)
+		v.setup("", false, UiStyle.palette.glow[i % UiStyle.palette.glow.size()], i)
 		v.hide_nameplate()
 		var state := MenuBackdrop.runner_state(i, 0.0)
 		v.update_from(null, state, 1.0, 0.0)

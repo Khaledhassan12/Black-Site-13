@@ -1,9 +1,9 @@
-# IONFALL privacy policy
+# Black Site 13 privacy policy
 
 *Effective date: [publication date]. Publisher: [publisher name / contact
 email].*
 
-IONFALL is an arena shooter you can play alone, on your local network, or
+Black Site 13 is an arena shooter you can play alone, on your local network, or
 over the internet with friends. We don't run accounts, ads or analytics,
 and we don't sell or share data for advertising.
 
@@ -31,7 +31,7 @@ anonymously with a device credential created on your device. EOS receives:
 - your device model (for example "Android M2012K11AI"),
 - your player name, used as your display name,
 - for games you host: the invite code, game name, map, mode and player
-  count, which other IONFALL players can see in the online games list,
+  count, which other Black Site 13 players can see in the online games list,
 - your IP address and game traffic when it is relayed through Epic's
   servers.
 
@@ -46,7 +46,7 @@ directly through its privacy request process.
 
 ## Children
 
-IONFALL is not directed at children under 13.
+Black Site 13 is not directed at children under 13.
 
 ## Changes
 

@@ -135,7 +135,7 @@ func _build_stage() -> void:
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_CLEAR_COLOR
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color(0.50, 0.42, 0.26)
+	env.environment.ambient_light_color = UiStyle.palette.text_dim.darkened(0.35)
 	env.environment.ambient_light_energy = 0.8
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_stage.add_child(env)
@@ -145,7 +145,7 @@ func _build_stage() -> void:
 	_stage.add_child(key)
 	var rim := OmniLight3D.new()
 	rim.position = Vector3(-1.2, 1.9, -1.4)
-	rim.light_color = UiStyle.ACCENT
+	rim.light_color = UiStyle.palette.accent
 	rim.light_energy = 2.5
 	rim.omni_range = 4.0
 	_stage.add_child(rim)
@@ -221,7 +221,7 @@ func _pick_color(index: int) -> void:
 
 ## The preview colour: the pick, or the menu accent for "auto".
 func preview_color() -> Color:
-	return PlayerVisual.PALETTE[_color] if _color > 0 else UiStyle.ACCENT
+	return PlayerVisual.PALETTE[_color] if _color > 0 else UiStyle.palette.accent
 
 
 func _refresh() -> void:
@@ -260,7 +260,7 @@ func _refresh() -> void:
 
 
 func _style_swatch(b: Button, index: int) -> void:
-	var fill: Color = UiStyle.PANEL if index == 0 else PlayerVisual.PALETTE[index]
+	var fill: Color = UiStyle.palette.panel if index == 0 else PlayerVisual.PALETTE[index]
 	var selected := index == _color
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var sb := StyleBoxFlat.new()
@@ -268,7 +268,7 @@ func _style_swatch(b: Button, index: int) -> void:
 		sb.set_corner_radius_all(6)
 		var ring: bool = selected or state == "focus"
 		sb.set_border_width_all(3 if ring else 1)
-		sb.border_color = UiStyle.TEXT if selected else UiStyle.ACCENT if state == "focus" else UiStyle.LINE
+		sb.border_color = UiStyle.palette.text if selected else UiStyle.palette.accent if state == "focus" else UiStyle.palette.line
 		if state == "focus" and not selected:
 			sb.draw_center = false
 		b.add_theme_stylebox_override(state, sb)

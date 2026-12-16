@@ -107,16 +107,16 @@ static func icon_button(kind: String, text: String, action: Callable) -> Button:
 		# Room for the icon before the text.
 		b.add_theme_constant_override("h_separation", 0)
 		b.add_theme_stylebox_override("normal", UiStyle.box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0.0, 52, 10))
-		b.add_theme_stylebox_override("hover", UiStyle.box(Color(UiStyle.ACCENT, 0.12), Color.TRANSPARENT, 0, UiStyle.SKEW, 52, 10))
-		b.add_theme_stylebox_override("focus", UiStyle.box(Color.TRANSPARENT, Color(UiStyle.ACCENT, 0.8), 1, UiStyle.SKEW, 52, 10))
+		b.add_theme_stylebox_override("hover", UiStyle.box(Color(UiStyle.palette.accent, 0.12), Color.TRANSPARENT, 0, UiStyle.SKEW, 52, 10))
+		b.add_theme_stylebox_override("focus", UiStyle.box(Color.TRANSPARENT, Color(UiStyle.palette.accent, 0.8), 1, UiStyle.SKEW, 52, 10))
 		# Pressed too: the theme's pressed plate has the usual margin, so the
 		# text jumped left onto the icon while held.
-		var pressed := UiStyle.box(Color(UiStyle.ACCENT, 0.3), UiStyle.ACCENT, 1, UiStyle.SKEW, 52, 10)
+		var pressed := UiStyle.box(Color(UiStyle.palette.accent, 0.3), UiStyle.palette.accent, 1, UiStyle.SKEW, 52, 10)
 		b.add_theme_stylebox_override("pressed", pressed)
 		b.add_theme_stylebox_override("hover_pressed", pressed)
 		b.add_theme_stylebox_override("disabled", UiStyle.box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0.0, 52, 10))
 	b.draw.connect(func() -> void:
-		var c := Color.WHITE if b.is_hovered() or b.has_focus() else UiStyle.TEXT_DIM
+		var c := Color.WHITE if b.is_hovered() or b.has_focus() else UiStyle.palette.text_dim
 		var at := Vector2(26, b.size.y * 0.5) if not text.is_empty() else b.size * 0.5
 		draw_icon(b, kind, at, 22, c))
 	b.pressed.connect(action)
@@ -174,7 +174,7 @@ static func draw_icon(ci: CanvasItem, kind: String, center: Vector2, s: float, c
 		"check":
 			ci.draw_circle(center, h, c)
 			ci.draw_polyline(PackedVector2Array([center + Vector2(-h * 0.45, 0), center + Vector2(-h * 0.1, h * 0.35),
-					center + Vector2(h * 0.5, -h * 0.35)]), UiStyle.BG, w * 1.3, true)
+					center + Vector2(h * 0.5, -h * 0.35)]), UiStyle.palette.bg, w * 1.3, true)
 		"user":
 			ci.draw_arc(center + Vector2(0, -h * 0.3), h * 0.38, 0, TAU, 28, c, w, true)
 			ci.draw_arc(center + Vector2(0, h * 0.95), h * 0.75, -PI * 0.92, -PI * 0.08, 24, c, w, true)

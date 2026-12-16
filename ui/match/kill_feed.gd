@@ -24,11 +24,26 @@ var _involved_box: StyleBoxFlat
 var _scale: float = -1.0
 
 
+## The box behind a row the local player is in. It is cached and handed to the
+## rows as an override, so a theme change mid-match has to rebuild it and hand
+## it to the rows that are wearing it.
+func _restyle() -> void:
+	_involved_box = UiStyle.box(Color(UiStyle.palette.accent, 0.22), Color(UiStyle.palette.accent, 0.7), 1, UiStyle.SKEW, 14, 6)
+	for row: PanelContainer in _rows:
+		if row.has_theme_stylebox_override("panel"):
+			row.add_theme_stylebox_override("panel", _involved_box)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and _involved_box != null:
+		_restyle()
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alignment = BoxContainer.ALIGNMENT_BEGIN
 	add_theme_constant_override("separation", 5)
-	_involved_box = UiStyle.box(Color(UiStyle.ACCENT, 0.22), Color(UiStyle.ACCENT, 0.7), 1, UiStyle.SKEW, 14, 6)
+	_restyle()
 	for i in MAX_ROWS:
 		var row := PanelContainer.new()
 		row.theme_type_variation = &"HudPanel"
@@ -67,11 +82,11 @@ func add_death(e: Dictionary, name_of: Callable, local_id: int) -> void:
 		weapon = "FALL"
 	var headshot: bool = e.get("headshot", false)
 	_set_part(parts[0], "" if e.suicide else name_of.call(e.killer), _name_color(e.killer, local_id))
-	_set_part(parts[1], weapon + ("  ◎" if headshot else ""), UiStyle.WARN if headshot else UiStyle.TEXT_DIM)
+	_set_part(parts[1], weapon + ("  ◎" if headshot else ""), UiStyle.palette.warn if headshot else UiStyle.palette.text_dim)
 	_set_part(parts[2], name_of.call(e.victim), _name_color(e.victim, local_id))
 	var assists: Array = e.get("assists", [])
 	_set_part(parts[3], "" if e.suicide or assists.is_empty() else
-			"+ " + ", ".join(assists.map(func(id: int) -> String: return name_of.call(id))), UiStyle.TEXT_DIM)
+			"+ " + ", ".join(assists.map(func(id: int) -> String: return name_of.call(id))), UiStyle.palette.text_dim)
 	row.set_meta("ttl", ROW_SECONDS)
 	row.modulate.a = 1.0
 	row.visible = true
@@ -93,9 +108,9 @@ func add_note(who: String, what: String, color: Color, involved: bool = false) -
 		row.remove_theme_stylebox_override("panel")
 	var parts := row.get_child(0).get_children()
 	_set_part(parts[0], who, color)
-	_set_part(parts[1], what, UiStyle.TEXT)
-	_set_part(parts[2], "", UiStyle.TEXT)
-	_set_part(parts[3], "", UiStyle.TEXT_DIM)
+	_set_part(parts[1], what, UiStyle.palette.text)
+	_set_part(parts[2], "", UiStyle.palette.text)
+	_set_part(parts[3], "", UiStyle.palette.text_dim)
 	row.set_meta("ttl", ROW_SECONDS)
 	row.modulate.a = 1.0
 	row.visible = true
@@ -126,7 +141,7 @@ func _apply_scale(scale: float) -> void:
 
 
 func _name_color(id: int, local_id: int) -> Color:
-	return UiStyle.ACCENT if id == local_id else UiStyle.TEXT
+	return UiStyle.palette.accent if id == local_id else UiStyle.palette.text
 
 
 func _process(delta: float) -> void:

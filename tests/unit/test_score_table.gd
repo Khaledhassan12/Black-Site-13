@@ -32,8 +32,8 @@ func test_new_values_retext_the_same_labels() -> void:
 	assert_eq(_ids(t), before, "same labels")
 	assert_eq((t.get_child(2) as Label).text, "Bo")
 	assert_eq((t.get_child(3) as Label).text, "4")
-	assert_eq((t.get_child(4) as Label).get_theme_color("font_color"), UiStyle.ACCENT, "the highlight moved")
-	assert_eq((t.get_child(2) as Label).get_theme_color("font_color"), UiStyle.TEXT)
+	assert_eq((t.get_child(4) as Label).get_theme_color("font_color"), UiStyle.palette.accent, "the highlight moved")
+	assert_eq((t.get_child(2) as Label).get_theme_color("font_color"), UiStyle.palette.text)
 
 
 func test_more_rows_rebuild() -> void:

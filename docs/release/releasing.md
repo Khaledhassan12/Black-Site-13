@@ -8,7 +8,7 @@ the version.
 1. Make sure `main` is green in CI.
 2. Tag the commit on `main` and push the tag:
 
-       git tag -a v0.9.2 -m "IONFALL 0.9.2"
+       git tag -a v0.9.2 -m "Black Site 13 0.9.2"
        git push origin v0.9.2
 
    `v1.0` means 1.0.0. A suffix such as `v1.0.0-rc2` makes a pre-release of
@@ -47,7 +47,7 @@ The EOS secrets (online play) are already set.
 ### The signing key is permanent
 
 CI signs every Android release with one key, alias `ionfall`
-(`CN=IONFALL, O=Lunavael Studios, C=EG`, valid until 2054). Its certificate
+(`CN=Black Site 13, O=Lunavael Studios, C=EG`, valid until 2054). Its certificate
 SHA-256 is
 
     F5:D7:B8:B7:69:66:C3:74:E6:4D:2C:68:54:0F:00:74:B4:5A:2A:5D:D9:AC:03:69:4C:A2:38:B2:71:FB:67:61
@@ -55,7 +55,7 @@ SHA-256 is
 A build signed with anything else cannot install over an existing install,
 so that fingerprint is the thing to check when an update refuses to install.
 The key itself lives only in the repository secrets above; a copy for the
-owner is in Drive as "IONFALL Android signing key", and it is not in this
+owner is in Drive as "Black Site 13 Android signing key", and it is not in this
 repository.
 
 Losing the key means no phone that already has the app can take an update in

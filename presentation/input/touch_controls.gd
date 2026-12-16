@@ -320,9 +320,9 @@ func _draw() -> void:
 		var center := _center(b)
 		var r: float = b.radius * screen.y
 		var pressed: bool = _is_pressed(b) or (b.has("toggle") and scope_on)
-		var accent: Color = UiStyle.WARN if b.id == "fire" else UiStyle.ACCENT
+		var accent: Color = UiStyle.palette.warn if b.id == "fire" else UiStyle.palette.accent
 		if b.get("contextual", false):
-			accent = UiStyle.GOOD
+			accent = UiStyle.palette.good
 		if pressed:
 			r *= 0.94  # a slight push-in
 		draw_circle(center, r, Color(accent, 0.4) if pressed else Color(0.0706, 0.0627, 0.0392, 0.45))
@@ -331,7 +331,7 @@ func _draw() -> void:
 			draw_arc(center, r * 0.82, 0.0, TAU, 48, Color(accent, 0.25), 1.5)
 		_icon(b.id, center, r * (0.5 if b.id == "fire" else 0.66), Color(1, 1, 1, 0.95 if pressed else 0.88))
 		if editing and b.id == selected:
-			draw_arc(center, r + 8.0, 0.0, TAU, 48, UiStyle.WARN, 3.0)
+			draw_arc(center, r + 8.0, 0.0, TAU, 48, UiStyle.palette.warn, 3.0)
 	var moving := false
 	for f in _fingers.values():
 		if f.kind == Kind.MOVE:
@@ -339,19 +339,19 @@ func _draw() -> void:
 			var offset: Vector2 = (f.pos - f.origin).limit_length(JOYSTICK_RADIUS)
 			var sprint := -offset.y / JOYSTICK_RADIUS >= SPRINT_THRESHOLD
 			draw_circle(f.origin, JOYSTICK_RADIUS, Color(0.0706, 0.0627, 0.0392, 0.3))
-			draw_arc(f.origin, JOYSTICK_RADIUS, 0.0, TAU, 64, Color(UiStyle.ACCENT, 0.5), 2.0)
+			draw_arc(f.origin, JOYSTICK_RADIUS, 0.0, TAU, 64, Color(UiStyle.palette.accent, 0.5), 2.0)
 			draw_arc(f.origin, JOYSTICK_RADIUS + 8.0, -PI * 0.5 - 0.35, -PI * 0.5 + 0.35, 16,
-					Color(UiStyle.WARN, 0.95 if sprint else 0.35), 4.0)
-			draw_circle(f.origin + offset, 36.0, Color(UiStyle.ACCENT, 0.35))
+					Color(UiStyle.palette.warn, 0.95 if sprint else 0.35), 4.0)
+			draw_circle(f.origin + offset, 36.0, Color(UiStyle.palette.accent, 0.35))
 			draw_arc(f.origin + offset, 36.0, 0.0, TAU, 40, Color(1, 1, 1, 0.5), 2.0)
 	if not moving:
 		# Ghost stick where the left thumb rests (it floats: any touch on the
 		# left side starts it), with the sprint notch on top.
 		var hint := Vector2(STICK_HINT.x * screen.y, screen.y * (1.0 - STICK_HINT.y))
 		draw_circle(hint, JOYSTICK_RADIUS * 0.8, Color(0.0706, 0.0627, 0.0392, 0.22))
-		draw_arc(hint, JOYSTICK_RADIUS * 0.8, 0.0, TAU, 48, Color(UiStyle.ACCENT, 0.35), 2.0)
-		draw_arc(hint, JOYSTICK_RADIUS * 0.8 + 7.0, -PI * 0.5 - 0.3, -PI * 0.5 + 0.3, 12, Color(UiStyle.WARN, 0.45), 3.0)
-		draw_circle(hint, 30.0, Color(UiStyle.ACCENT, 0.18))
+		draw_arc(hint, JOYSTICK_RADIUS * 0.8, 0.0, TAU, 48, Color(UiStyle.palette.accent, 0.35), 2.0)
+		draw_arc(hint, JOYSTICK_RADIUS * 0.8 + 7.0, -PI * 0.5 - 0.3, -PI * 0.5 + 0.3, 12, Color(UiStyle.palette.warn, 0.45), 3.0)
+		draw_circle(hint, 30.0, Color(UiStyle.palette.accent, 0.18))
 		draw_arc(hint, 30.0, 0.0, TAU, 32, Color(1, 1, 1, 0.35), 1.5)
 
 

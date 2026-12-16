@@ -18,7 +18,12 @@ extends CanvasLayer
 ## one-file swap: drop the real asset here and both the engine splash
 ## (project.godot, application/boot_splash/image) and this screen use it.
 const IMAGE := "res://art/splash/boot_splash.png"
-const BG := Color(0.039216, 0.031373, 0.019608)
+## The boot is the brand's own moment: it draws in the Ionfall palette even
+## when the player picked another theme, because the palette is not resolved
+## yet (Settings loads after this autoload). The colours come from the
+## catalogue rather than from here, so there is one place to change them.
+var _brand := ThemeCatalogue.palette(ThemeCatalogue.DEFAULT_MODE,
+		ThemeCatalogue.default_accent(ThemeCatalogue.DEFAULT_MODE))
 ## Frames without a new pipeline that end the shader phase (about 0.35 s).
 const QUIET_FRAMES := 21
 ## Hard cap, so a project that keeps compiling specializations in the
@@ -172,7 +177,7 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	var bg := ColorRect.new()
-	bg.color = BG
+	bg.color = _brand.bg
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
@@ -205,7 +210,7 @@ func _build() -> void:
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_track.add_child(_bar)
 	_sweep = ColorRect.new()
-	_sweep.color = Color(1.0, 0.7843, 0.1882, 0.55)
+	_sweep.color = Color(_brand.accent, 0.55)
 	_sweep.size = Vector2(96, 6)
 	_sweep.position = Vector2(0, 0)
 	_sweep.visible = false
@@ -221,7 +226,7 @@ func _build() -> void:
 	_status.offset_right = 300.0
 	_status.offset_top = 224.0
 	_status.offset_bottom = 252.0
-	_status.add_theme_color_override("font_color", Color(0.6627, 0.6196, 0.4941))
+	_status.add_theme_color_override("font_color", _brand.text_dim)
 	_status.add_theme_font_size_override("font_size", 20)
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_status)

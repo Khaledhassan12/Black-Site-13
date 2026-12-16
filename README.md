@@ -1,4 +1,4 @@
-# IONFALL
+# Black Site 13
 
 A fast sci-fi arena shooter for **Android, Windows, Linux and the web**. Fight bots on your own,
 or play with friends over the local network or the internet. Phones and PCs play in the same match.
@@ -23,7 +23,7 @@ or play with friends over the local network or the internet. Phones and PCs play
 | Platform | How |
 |---|---|
 | **Web browser** | Open **https://lunavael-studios.github.io/IONFALL/play/**, click **Single Player → Start**, then click into the game to aim with the mouse. Desktop Chrome, Edge or Firefox recommended. |
-| **Windows 10/11** (64-bit) | From the [latest release](https://github.com/Lunavael-Studios/IONFALL/releases/latest), download `ionfall-<version>-windows.zip`, unzip, run `IONFALL.exe`. The build isn't code-signed, so SmartScreen may warn: **More info → Run anyway**. |
+| **Windows 10/11** (64-bit) | From the [latest release](https://github.com/Lunavael-Studios/IONFALL/releases/latest), download `ionfall-<version>-windows.zip`, unzip, run `Black Site 13.exe`. The build isn't code-signed, so SmartScreen may warn: **More info → Run anyway**. |
 | **Linux** (x86_64) | From the [latest release](https://github.com/Lunavael-Studios/IONFALL/releases/latest), download `ionfall-<version>-linux.zip`, unzip, run `./ionfall.x86_64`. |
 | **Android 10+** (64-bit) | On the phone, download `ionfall-<version>-android-arm64.apk` from the [latest release](https://github.com/Lunavael-Studios/IONFALL/releases/latest) and open it (allow installs from your browser or file manager). A Google Play release is coming with v1.0. |
 
@@ -102,7 +102,7 @@ tracked in the [issues](https://github.com/Lunavael-Studios/IONFALL/issues). The
 
 ## Building from source
 
-IONFALL is made with **Godot 4.7.2-stable** in GDScript. Open the project only with that exact
+Black Site 13 is made with **Godot 4.7.2-stable** in GDScript. Open the project only with that exact
 version (see [docs/toolchain.md](docs/toolchain.md) for pinned versions and export commands).
 Large binary assets are stored with Git LFS, so install it before cloning:
 
@@ -140,7 +140,7 @@ single player and LAN only.
 
 ## License
 
-IONFALL's code is under the [MIT License](LICENSE). Third-party assets keep their own licenses:
+Black Site 13's code is under the [MIT License](LICENSE). Third-party assets keep their own licenses:
 art in `art/ASSETS.csv`, audio in `audio/ASSETS.csv`, code and tools in
 `licenses/THIRD_PARTY.md`, with license texts in `licenses/`. Most are CC0; the fonts are
 SIL OFL 1.1, and the fire, jump, grenade and interact touch icons are by Delapouite and Lorc from

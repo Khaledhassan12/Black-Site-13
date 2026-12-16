@@ -8,24 +8,12 @@ extends Node
 ## "DimLabel", "BadgeLabel", "PrimaryButton", "GhostButton", "ChipButton", "CardPanel",
 ## "HudPanel".
 
-# --- Palette (13B Black Site: GOLD primary, AMBER secondary) ---
-const GOLD := Color("ffc830")  ## the brand ink: mark, accent, the player's own data
-const AMBER := Color("ffb020")  ## a rank below gold: hairlines, rim, hover, press
-const BG := Color("0a0805")
-const PANEL := Color(0.0980, 0.0863, 0.0510, 0.9)
-const PANEL_LIGHT := Color(0.1608, 0.1412, 0.0863, 0.92)
-const DEEP := Color(0.0706, 0.0627, 0.0392)
-const LINE := Color(AMBER, 0.22)
-const ACCENT := GOLD
-const ACCENT_DEEP := Color("8a6500")
-const SECONDARY := Color("f97415")  ## the third warm: never a brand token, always a step away from gold
-const WARN := AMBER
-const DANGER := Color("ff3b41")
-const GOOD := Color("4fd08a")
-const TEXT := Color("f7f3e8")
-const TEXT_DIM := Color("a99e7e")
-const SHIELD := GOLD
-const HEALTH := Color("f7f3e8")
+# --- Palette ---
+## The colours are not constants any more: they come from a Palette
+## (ui/theme/palette.gd), which the colour engine resolves from the player's
+## theme and hands to `set_palette`. The brand's own values live in
+## ThemeCatalogue, so this file holds shapes and type, not colours.
+var palette: Palette
 
 const SKEW := 0.18  ## parallelogram slant of buttons and tabs
 
@@ -34,6 +22,12 @@ var font_body_bold: FontVariation
 var font_display: Font  ## Rajdhani SemiBold: headings, numbers, buttons
 var font_display_bold: Font
 var theme: Theme
+
+## Screen roots that own the theme for their own subtree. A Control that has
+## resolved its theme items does not re-resolve them when the window's theme is
+## replaced (and a CanvasLayer never inherits the window's theme at all), so
+## each screen root binds itself here and is handed the new Theme on a change.
+var _bound: Array[Control] = []
 
 var _hover_player: AudioStreamPlayer
 var _click_player: AudioStreamPlayer
@@ -46,11 +40,51 @@ func _ready() -> void:
 	font_body_bold = _variable(700)
 	font_display = load("res://ui/fonts/Rajdhani-SemiBold.ttf")
 	font_display_bold = load("res://ui/fonts/Rajdhani-Bold.ttf")
-	theme = build()
+	# One Theme for the session, filled from whichever palette is live. It is
+	# filled rather than replaced: every Control caches the Theme it resolved
+	# its items from, so a new object would leave the controls already on
+	# screen reading the old one (a theme change would repaint the panels it
+	# could reach and nothing else).
+	theme = Theme.new()
 	get_tree().root.theme = theme
+	set_palette(ColorEngine.palette())
 	_hover_player = _ui_player(-14.0)
 	_click_player = _ui_player(-6.0)
 	get_tree().node_added.connect(_on_node_added)
+
+
+## Swaps the whole look in one step: the Palette, the Theme built from it and
+## the root window's theme, which every Control inherits. The colour engine
+## calls this after a theme change; nothing else may set `theme`.
+func set_palette(p: Palette) -> void:
+	palette = p
+	theme = build()
+	get_tree().root.theme = theme
+	_push_theme()
+	# A Control caches the theme items it resolved, and the window's theme
+	# assignment alone did not invalidate them for nodes already in the tree:
+	# the settings screen kept drawing the old palette after a pick. Handing
+	# the notification down the tree drops every cache, so the change is
+	# complete on the next frame.
+	get_tree().root.propagate_notification(Control.NOTIFICATION_THEME_CHANGED)
+
+
+## Makes `root` own the current theme for its subtree, and keeps it current.
+## Call it once, from the screen's own _ready or _init.
+func bind(root: Control) -> void:
+	if not _bound.has(root):
+		_bound.append(root)
+	root.theme = theme
+
+
+func _push_theme() -> void:
+	var live: Array[Control] = []
+	for root: Control in _bound:
+		if not is_instance_valid(root):
+			continue
+		root.theme = theme
+		live.append(root)
+	_bound = live
 
 
 func _variable(weight: int) -> FontVariation:
@@ -78,9 +112,12 @@ static func box(bg: Color, border: Color = Color.TRANSPARENT, border_width: int 
 	return s
 
 
-## Panel with a thin outline and a brighter accent edge on the left.
-static func panel(bg: Color = PANEL, accent: Color = ACCENT, margin: float = 20.0) -> StyleBoxFlat:
-	var s := box(bg, LINE, 1, 0.0, margin, margin)
+## Panel with a thin outline and a brighter accent edge on the left. The
+## colours default to the theme's own panel and accent.
+func panel(fill := Color(0.0, 0.0, 0.0, 0.0), edge := Color(0.0, 0.0, 0.0, 0.0), margin: float = 20.0) -> StyleBoxFlat:
+	var bg := fill if fill.a > 0.0 else palette.panel
+	var accent := edge if edge.a > 0.0 else palette.accent
+	var s := box(bg, palette.line, 1, 0.0, margin, margin)
 	s.border_width_left = 3
 	s.border_color = Color(accent, 0.5)
 	s.set_corner_radius_all(2)
@@ -92,19 +129,19 @@ static func panel(bg: Color = PANEL, accent: Color = ACCENT, margin: float = 20.
 ## Full-screen overlay for in-game menus: dims the game, darkest on the
 ## left where a menu column sits. Returns the overlay and the column
 ## (a VBoxContainer to fill).
-static func menu_overlay(column_width: float = 440.0) -> Array:
+func menu_overlay(column_width: float = 440.0) -> Array:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
-	dim.color = Color(BG, 0.45)
+	dim.color = Color(palette.bg, 0.45)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
 	var shade := TextureRect.new()
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.45, 0.8])
-	g.colors = PackedColorArray([Color(BG, 0.95), Color(BG, 0.7), Color(BG, 0.0)])
+	g.colors = PackedColorArray([Color(palette.bg, 0.95), Color(palette.bg, 0.7), Color(palette.bg, 0.0)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.width = 256
@@ -128,6 +165,19 @@ static func menu_overlay(column_width: float = 440.0) -> Array:
 	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
 	return [root, column]
+
+
+## Team `team`'s colour as this theme draws it: the palette's own colour set,
+## shifted as a set so the teams stay apart from each other as well as from
+## the panel. The 3D world keeps the raw colour (GameMode.TEAM_PALETTE); this
+## is for anything on a panel: scores, objectives, kill feed, swatches.
+func team(team: int) -> Color:
+	return GameMode.team_color(team)
+
+
+## The dark plate a team colour is drawn on, in this theme's own hue.
+func team_plate() -> Color:
+	return palette.team_plate
 
 
 ## Draws team `team`'s shape (GameMode.TEAM_SHAPES) at `center`.
@@ -182,35 +232,35 @@ func build() -> Theme:
 	t.default_font_size = 20
 
 	# Labels
-	t.set_color("font_color", "Label", TEXT)
+	t.set_color("font_color", "Label", palette.text)
 	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.0))
 	_variation(t, "TitleLabel", "Label")
 	t.set_font("font", "TitleLabel", font_display_bold)
 	t.set_font_size("font_size", "TitleLabel", 96)
-	t.set_color("font_color", "TitleLabel", TEXT)
+	t.set_color("font_color", "TitleLabel", palette.text)
 	t.set_color("font_shadow_color", "TitleLabel", Color(0, 0, 0, 0.45))
 	t.set_constant("shadow_offset_x", "TitleLabel", 0)
 	t.set_constant("shadow_offset_y", "TitleLabel", 4)
 	_variation(t, "BadgeLabel", "Label")
 	t.set_font("font", "BadgeLabel", font_display_bold)
 	t.set_font_size("font_size", "BadgeLabel", 34)
-	t.set_color("font_color", "BadgeLabel", BG)
-	t.set_stylebox("normal", "BadgeLabel", box(ACCENT, Color.WHITE, 0, SKEW, 10, 2))
+	t.set_color("font_color", "BadgeLabel", palette.bg)
+	t.set_stylebox("normal", "BadgeLabel", box(palette.accent, palette.on_accent, 0, SKEW, 10, 2))
 	_variation(t, "HeaderLabel", "Label")
 	t.set_font("font", "HeaderLabel", font_display_bold)
 	t.set_font_size("font_size", "HeaderLabel", 40)
-	t.set_color("font_color", "HeaderLabel", TEXT)
+	t.set_color("font_color", "HeaderLabel", palette.text)
 	_variation(t, "DimLabel", "Label")
-	t.set_color("font_color", "DimLabel", TEXT_DIM)
+	t.set_color("font_color", "DimLabel", palette.text_dim)
 	t.set_font_size("font_size", "DimLabel", 17)
 
 	# Buttons: skewed dark plates; hover lights the edge, press fills.
-	var normal := box(Color(PANEL, 0.85), Color(ACCENT, 0.18), 1, SKEW, 22, 10)
-	var hover := box(Color(PANEL_LIGHT, 0.95), Color(ACCENT, 0.85), 1, SKEW, 22, 10)
+	var normal := box(Color(palette.panel, 0.85), Color(palette.accent, 0.18), 1, SKEW, 22, 10)
+	var hover := box(Color(palette.panel_light, 0.95), Color(palette.accent, 0.85), 1, SKEW, 22, 10)
 	hover.border_width_left = 4
-	var pressed := box(Color(ACCENT, 0.3), ACCENT, 1, SKEW, 22, 10)
-	var disabled := box(Color(DEEP, 0.5), Color(1, 1, 1, 0.06), 1, SKEW, 22, 10)
-	var focus := box(Color.TRANSPARENT, Color(ACCENT, 0.9), 2, SKEW, 22, 10)
+	var pressed := box(Color(palette.accent, 0.3), palette.accent, 1, SKEW, 22, 10)
+	var disabled := box(Color(palette.deep, 0.5), Color(1, 1, 1, 0.06), 1, SKEW, 22, 10)
+	var focus := box(Color.TRANSPARENT, Color(palette.accent, 0.9), 2, SKEW, 22, 10)
 	for type in ["Button", "OptionButton", "MenuButton"]:
 		t.set_stylebox("normal", type, normal)
 		t.set_stylebox("hover", type, hover)
@@ -220,92 +270,92 @@ func build() -> Theme:
 		t.set_stylebox("focus", type, focus)
 		t.set_font("font", type, font_display)
 		t.set_font_size("font_size", type, 24)
-		t.set_color("font_color", type, TEXT)
-		t.set_color("font_hover_color", type, Color.WHITE)
-		t.set_color("font_pressed_color", type, Color.WHITE)
-		t.set_color("font_hover_pressed_color", type, Color.WHITE)
-		t.set_color("font_focus_color", type, Color.WHITE)
-		t.set_color("font_disabled_color", type, Color(TEXT_DIM, 0.5))
+		t.set_color("font_color", type, palette.text)
+		t.set_color("font_hover_color", type, palette.text)
+		t.set_color("font_pressed_color", type, palette.text)
+		t.set_color("font_hover_pressed_color", type, palette.text)
+		t.set_color("font_focus_color", type, palette.text)
+		t.set_color("font_disabled_color", type, Color(palette.text_dim, 0.5))
 	_variation(t, "PrimaryButton", "Button")
-	t.set_stylebox("normal", "PrimaryButton", box(Color(ACCENT, 0.9), ACCENT, 1, SKEW, 26, 12))
-	var p_hover := box(Color(0.55, 0.95, 1.0), Color.WHITE, 1, SKEW, 26, 12)
+	t.set_stylebox("normal", "PrimaryButton", box(Color(palette.accent, 0.9), palette.accent, 1, SKEW, 26, 12))
+	var p_hover := box(palette.accent.lightened(0.25), palette.text, 1, SKEW, 26, 12)
 	t.set_stylebox("hover", "PrimaryButton", p_hover)
-	t.set_stylebox("pressed", "PrimaryButton", box(Color(ACCENT_DEEP), ACCENT, 1, SKEW, 26, 12))
-	t.set_stylebox("hover_pressed", "PrimaryButton", box(Color(ACCENT_DEEP), ACCENT, 1, SKEW, 26, 12))
-	t.set_stylebox("focus", "PrimaryButton", box(Color.TRANSPARENT, Color.WHITE, 2, SKEW, 26, 12))
+	t.set_stylebox("pressed", "PrimaryButton", box(Color(palette.accent_deep), palette.accent, 1, SKEW, 26, 12))
+	t.set_stylebox("hover_pressed", "PrimaryButton", box(Color(palette.accent_deep), palette.accent, 1, SKEW, 26, 12))
+	t.set_stylebox("focus", "PrimaryButton", box(Color.TRANSPARENT, palette.text, 2, SKEW, 26, 12))
 	for c in ["font_color", "font_hover_color", "font_focus_color"]:
-		t.set_color(c, "PrimaryButton", BG)
-	t.set_color("font_pressed_color", "PrimaryButton", Color.WHITE)
-	t.set_color("font_hover_pressed_color", "PrimaryButton", Color.WHITE)
+		t.set_color(c, "PrimaryButton", palette.on_accent)
+	t.set_color("font_pressed_color", "PrimaryButton", palette.on_accent)
+	t.set_color("font_hover_pressed_color", "PrimaryButton", palette.on_accent)
 	t.set_font("font", "PrimaryButton", font_display_bold)
 	t.set_font_size("font_size", "PrimaryButton", 28)
 	# Chips: option toggles (mode, duration); the chosen one is filled.
 	_variation(t, "ChipButton", "Button")
-	var chip := box(Color(PANEL, 0.85), Color(ACCENT, 0.2), 1, SKEW, 16, 6)
-	var chip_on := box(Color(ACCENT, 0.92), ACCENT, 1, SKEW, 16, 6)
+	var chip := box(Color(palette.panel, 0.85), Color(palette.accent, 0.2), 1, SKEW, 16, 6)
+	var chip_on := box(Color(palette.accent, 0.92), palette.accent, 1, SKEW, 16, 6)
 	t.set_stylebox("normal", "ChipButton", chip)
-	t.set_stylebox("hover", "ChipButton", box(Color(PANEL_LIGHT, 0.95), Color(ACCENT, 0.8), 1, SKEW, 16, 6))
+	t.set_stylebox("hover", "ChipButton", box(Color(palette.panel_light, 0.95), Color(palette.accent, 0.8), 1, SKEW, 16, 6))
 	t.set_stylebox("pressed", "ChipButton", chip_on)
 	t.set_stylebox("hover_pressed", "ChipButton", chip_on)
-	t.set_stylebox("focus", "ChipButton", box(Color.TRANSPARENT, Color.WHITE, 2, SKEW, 16, 6))
+	t.set_stylebox("focus", "ChipButton", box(Color.TRANSPARENT, palette.text, 2, SKEW, 16, 6))
 	t.set_font_size("font_size", "ChipButton", MenuKit.CHIP_FONT_SIZE)
 	for c in ["font_pressed_color", "font_hover_pressed_color"]:
-		t.set_color(c, "ChipButton", BG)
+		t.set_color(c, "ChipButton", palette.on_accent)
 	_variation(t, "GhostButton", "Button")
 	t.set_stylebox("normal", "GhostButton", box(Color.TRANSPARENT, Color.TRANSPARENT, 0, SKEW, 22, 10))
-	t.set_color("font_color", "GhostButton", TEXT_DIM)
+	t.set_color("font_color", "GhostButton", palette.text_dim)
 
 	# Panels
 	t.set_stylebox("panel", "PanelContainer", panel())
 	t.set_stylebox("panel", "Panel", panel())
 	_variation(t, "CardPanel", "PanelContainer")
-	t.set_stylebox("panel", "CardPanel", panel(PANEL_LIGHT, ACCENT, 16))
+	t.set_stylebox("panel", "CardPanel", panel(palette.panel_light, palette.accent, 16))
 	_variation(t, "HudPanel", "PanelContainer")
-	var hud := box(Color(DEEP, 0.55), Color(ACCENT, 0.15), 1, SKEW, 14, 6)
+	var hud := box(Color(palette.deep, 0.55), Color(palette.accent, 0.15), 1, SKEW, 14, 6)
 	t.set_stylebox("panel", "HudPanel", hud)
 
 	# Line edit
-	var edit := box(Color(DEEP, 0.8), Color(ACCENT, 0.25), 1, 0.0, 14, 8)
+	var edit := box(Color(palette.deep, 0.8), Color(palette.accent, 0.25), 1, 0.0, 14, 8)
 	edit.border_width_bottom = 2
 	var edit_focus := edit.duplicate() as StyleBoxFlat
-	edit_focus.border_color = ACCENT
+	edit_focus.border_color = palette.accent
 	t.set_stylebox("normal", "LineEdit", edit)
 	t.set_stylebox("focus", "LineEdit", edit_focus)
 	t.set_stylebox("read_only", "LineEdit", edit)
 	t.set_font("font", "LineEdit", font_display)
 	t.set_font_size("font_size", "LineEdit", 24)
-	t.set_color("font_color", "LineEdit", TEXT)
-	t.set_color("font_placeholder_color", "LineEdit", Color(TEXT_DIM, 0.6))
-	t.set_color("caret_color", "LineEdit", ACCENT)
-	t.set_color("selection_color", "LineEdit", Color(ACCENT, 0.35))
+	t.set_color("font_color", "LineEdit", palette.text)
+	t.set_color("font_placeholder_color", "LineEdit", Color(palette.text_dim, 0.6))
+	t.set_color("caret_color", "LineEdit", palette.accent)
+	t.set_color("selection_color", "LineEdit", Color(palette.accent, 0.35))
 
 	# Tabs
-	var tab := box(Color(PANEL, 0.8), Color(ACCENT, 0.12), 1, SKEW, 20, 8)
-	var tab_sel := box(Color(PANEL_LIGHT, 0.95), ACCENT, 0, SKEW, 20, 8)
+	var tab := box(Color(palette.panel, 0.8), Color(palette.accent, 0.12), 1, SKEW, 20, 8)
+	var tab_sel := box(Color(palette.panel_light, 0.95), palette.accent, 0, SKEW, 20, 8)
 	tab_sel.border_width_bottom = 3
-	var tab_hover := box(Color(0.1294, 0.1137, 0.0706, 0.9), Color(ACCENT, 0.5), 1, SKEW, 20, 8)
+	var tab_hover := box(Color(palette.panel_light, 0.9), Color(palette.accent, 0.5), 1, SKEW, 20, 8)
 	t.set_stylebox("tab_unselected", "TabContainer", tab)
 	t.set_stylebox("tab_selected", "TabContainer", tab_sel)
 	t.set_stylebox("tab_hovered", "TabContainer", tab_hover)
-	t.set_stylebox("tab_focus", "TabContainer", box(Color.TRANSPARENT, ACCENT, 1, SKEW))
-	t.set_stylebox("panel", "TabContainer", panel(PANEL, ACCENT, 24))
+	t.set_stylebox("tab_focus", "TabContainer", box(Color.TRANSPARENT, palette.accent, 1, SKEW))
+	t.set_stylebox("panel", "TabContainer", panel(palette.panel, palette.accent, 24))
 	t.set_stylebox("tabbar_background", "TabContainer", StyleBoxEmpty.new())
 	t.set_font("font", "TabContainer", font_display)
 	t.set_font_size("font_size", "TabContainer", 24)
-	t.set_color("font_selected_color", "TabContainer", Color.WHITE)
-	t.set_color("font_unselected_color", "TabContainer", TEXT_DIM)
-	t.set_color("font_hovered_color", "TabContainer", TEXT)
+	t.set_color("font_selected_color", "TabContainer", palette.text)
+	t.set_color("font_unselected_color", "TabContainer", palette.text_dim)
+	t.set_color("font_hovered_color", "TabContainer", palette.text)
 	t.set_constant("side_margin", "TabContainer", 6)
 
 	# Sliders
 	var track := box(Color(1, 1, 1, 0.08), Color.TRANSPARENT, 0, 0.0, 0, 3)
-	var fill := box(Color(ACCENT, 0.85), Color.TRANSPARENT, 0, 0.0, 0, 3)
+	var fill := box(Color(palette.accent, 0.85), Color.TRANSPARENT, 0, 0.0, 0, 3)
 	t.set_stylebox("slider", "HSlider", track)
 	t.set_stylebox("grabber_area", "HSlider", fill)
 	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
-	t.set_icon("grabber", "HSlider", _diamond(22, ACCENT))
+	t.set_icon("grabber", "HSlider", _diamond(22, palette.accent))
 	t.set_icon("grabber_highlight", "HSlider", _diamond(26, Color.WHITE))
-	t.set_icon("grabber_disabled", "HSlider", _diamond(22, TEXT_DIM))
+	t.set_icon("grabber_disabled", "HSlider", _diamond(22, palette.text_dim))
 
 	# Toggles (CheckButton / CheckBox)
 	var on := _switch(true)
@@ -317,27 +367,27 @@ func build() -> Theme:
 		t.set_icon("unchecked_disabled", type, off)
 		for s in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 			t.set_stylebox(s, type, box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0.0, 4, 4))
-	t.set_stylebox("focus", "CheckButton", box(Color.TRANSPARENT, Color(ACCENT, 0.7), 1, 0.0, 4, 4))
+	t.set_stylebox("focus", "CheckButton", box(Color.TRANSPARENT, Color(palette.accent, 0.7), 1, 0.0, 4, 4))
 
 	# Popups, lists, scrollbars, tooltips, progress
-	t.set_stylebox("panel", "PopupMenu", panel(Color(PANEL, 0.98), ACCENT, 8))
-	t.set_stylebox("hover", "PopupMenu", box(Color(ACCENT, 0.25)))
+	t.set_stylebox("panel", "PopupMenu", panel(Color(palette.panel, 0.98), palette.accent, 8))
+	t.set_stylebox("hover", "PopupMenu", box(Color(palette.accent, 0.25)))
 	t.set_font("font", "PopupMenu", font_display)
 	t.set_font_size("font_size", "PopupMenu", 22)
-	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
-	t.set_stylebox("panel", "ItemList", box(Color(DEEP, 0.6), Color(ACCENT, 0.15), 1, 0.0, 6, 6))
-	t.set_stylebox("selected", "ItemList", box(Color(ACCENT, 0.25)))
-	t.set_stylebox("selected_focus", "ItemList", box(Color(ACCENT, 0.35)))
-	t.set_stylebox("hovered", "ItemList", box(Color(ACCENT, 0.12)))
+	t.set_color("font_hover_color", "PopupMenu", palette.text)
+	t.set_stylebox("panel", "ItemList", box(Color(palette.deep, 0.6), Color(palette.accent, 0.15), 1, 0.0, 6, 6))
+	t.set_stylebox("selected", "ItemList", box(Color(palette.accent, 0.25)))
+	t.set_stylebox("selected_focus", "ItemList", box(Color(palette.accent, 0.35)))
+	t.set_stylebox("hovered", "ItemList", box(Color(palette.accent, 0.12)))
 	t.set_stylebox("focus", "ItemList", StyleBoxEmpty.new())
 	for bar in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", bar, box(Color(1, 1, 1, 0.04), Color.TRANSPARENT, 0, 0.0, 3, 3))
-		t.set_stylebox("grabber", bar, box(Color(ACCENT, 0.35), Color.TRANSPARENT, 0, 0.0, 3, 3))
-		t.set_stylebox("grabber_highlight", bar, box(Color(ACCENT, 0.6), Color.TRANSPARENT, 0, 0.0, 3, 3))
-		t.set_stylebox("grabber_pressed", bar, box(ACCENT, Color.TRANSPARENT, 0, 0.0, 3, 3))
-	t.set_stylebox("panel", "TooltipPanel", panel(Color(PANEL, 0.97), ACCENT, 8))
+		t.set_stylebox("grabber", bar, box(Color(palette.accent, 0.35), Color.TRANSPARENT, 0, 0.0, 3, 3))
+		t.set_stylebox("grabber_highlight", bar, box(Color(palette.accent, 0.6), Color.TRANSPARENT, 0, 0.0, 3, 3))
+		t.set_stylebox("grabber_pressed", bar, box(palette.accent, Color.TRANSPARENT, 0, 0.0, 3, 3))
+	t.set_stylebox("panel", "TooltipPanel", panel(Color(palette.panel, 0.97), palette.accent, 8))
 	t.set_stylebox("background", "ProgressBar", box(Color(1, 1, 1, 0.08), Color.TRANSPARENT, 0, SKEW, 0, 0))
-	t.set_stylebox("fill", "ProgressBar", box(ACCENT, Color.TRANSPARENT, 0, SKEW, 0, 0))
+	t.set_stylebox("fill", "ProgressBar", box(palette.accent, Color.TRANSPARENT, 0, SKEW, 0, 0))
 	t.set_font("font", "ProgressBar", font_display)
 	return t
 
@@ -348,7 +398,7 @@ static func _variation(t: Theme, name: StringName, base: StringName) -> void:
 
 
 ## Diamond slider grabber.
-static func _diamond(size: int, color: Color) -> ImageTexture:
+func _diamond(size: int, color: Color) -> ImageTexture:
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var c := (size - 1) * 0.5
 	for y in size:
@@ -356,17 +406,17 @@ static func _diamond(size: int, color: Color) -> ImageTexture:
 			var d := absf(x - c) + absf(y - c)
 			var a := clampf(c - d + 0.5, 0.0, 1.0)
 			var inner := clampf(c * 0.45 - d + 0.5, 0.0, 1.0)
-			img.set_pixel(x, y, Color(color.lerp(BG, inner * 0.8), a))
+			img.set_pixel(x, y, Color(color.lerp(palette.bg, inner * 0.8), a))
 	return ImageTexture.create_from_image(img)
 
 
 ## Pill toggle, 52 × 26: accent with the knob right when on.
-static func _switch(on: bool) -> ImageTexture:
+func _switch(on: bool) -> ImageTexture:
 	var w := 52
 	var h := 26
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	var r := h * 0.5
-	var track := Color(ACCENT, 0.85) if on else Color(1, 1, 1, 0.12)
+	var track := Color(palette.accent, 0.85) if on else Color(1, 1, 1, 0.12)
 	var knob_x := w - r if on else r
 	for y in h:
 		for x in w:
@@ -376,7 +426,7 @@ static func _switch(on: bool) -> ImageTexture:
 			var col := track
 			var kd := Vector2(x + 0.5 - knob_x, y + 0.5 - r).length()
 			var ka := clampf(r - 4.0 - kd, 0.0, 1.0)
-			col = col.lerp(Color.WHITE if on else TEXT_DIM, ka)
+			col = col.lerp(Color.WHITE if on else palette.text_dim, ka)
 			img.set_pixel(x, y, Color(col, a * maxf(col.a, ka)))
 	return ImageTexture.create_from_image(img)
 

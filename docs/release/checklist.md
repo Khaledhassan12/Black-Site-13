@@ -35,7 +35,7 @@ Status as of 2026-10-23. ✅ done · ⏳ in progress · 👤 needs the owner
 | Privacy policy | ✅ text: `docs/release/privacy-policy.md`; 👤 fill in publisher/contact; the repo is public now, so it can then be published on the GitHub Pages site |
 | Credits for third-party assets (CC BY icons need visible credit) | ✅ Settings → About lists every asset group with its license |
 | Epic: developer terms reviewed, Epic named as processor | 👤 review Epic's terms; privacy policy and Data Safety already name Epic |
-| Name/trademark check for "IONFALL" (PLAN §8) | 👤 |
+| Name/trademark check for "Black Site 13" (PLAN §8) | 👤 |
 | Play Console: app created, closed testing track (12 testers × 14 days if required), Data Safety form, content rating, listing | 👤 |
 
 ## What only the owner can do (in order)
@@ -43,7 +43,7 @@ Status as of 2026-10-23. ✅ done · ⏳ in progress · 👤 needs the owner
 1. **Windows test:** the CI Windows build hosts and joins an internet game.
 2. **Privacy policy:** fill in publisher and contact in
    `docs/release/privacy-policy.md`; it can then go on the public GitHub Pages site.
-3. **Epic terms** and a **name check** for "IONFALL".
+3. **Epic terms** and a **name check** for "Black Site 13".
 4. **Play Console:** create the app (`io.github.lunavael_studios.ionfall`),
    upload an AAB to **closed testing** (builds are APK only: set the
    Android preset's export format back to AAB for Play), fill in the
