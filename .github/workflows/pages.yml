@@ -41,6 +41,7 @@ jobs:
       - name: Export the web build
         run: |
           set -euo pipefail
+          mkdir -p build/web
           timeout 1800 godot --headless --audio-driver Dummy \
             --export-release "Web" build/web/index.html 2>&1 | tee export.log
           test -s build/web/index.html
