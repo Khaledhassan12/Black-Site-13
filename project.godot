@@ -18,9 +18,10 @@ config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 boot_splash/bg_color=Color(0.027451, 0.043137, 0.070588, 1)
-boot_splash/image="res://art/icon/main_192.png"
+boot_splash/image="res://art/splash/boot_splash.png"
 boot_splash/minimum_display_time=0
 boot_splash/use_filter=true
+boot_splash/stretch_mode=4
 config/project_settings_override="user://renderer.cfg"
 
 [autoload]
@@ -69,3 +70,4 @@ renderer/rendering_method="mobile"
 lightmapping/lightmap_gi/use_bicubic_filter.mobile=false
 textures/vram_compression/import_s3tc_bptc=true
 textures/vram_compression/import_etc2_astc=true
+

@@ -31,3 +31,6 @@
 docs/media/*.jpg -filter -diff -merge -text
 # Landing page assets: plain git so the Pages build needs no LFS
 site/*.png -filter -diff -merge -text
+
+# Splash art: one 2400x1350 PNG kept in plain git so the web uploader and CI need no LFS round trip
+art/splash/*.png -filter -diff -merge -text
