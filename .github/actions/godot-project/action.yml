@@ -73,7 +73,11 @@ runs:
       uses: actions/cache@v6
       with:
         path: .godot
-        key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('.lfs-ids', '**/*.import', 'project.godot') }}
+        # locale/*.csv is in the key because a translated CSV imports to a
+        # .translation whose name the export needs: change the CSV without
+        # changing its .import and a restored cache hands the export a stale
+        # import ("Failed loading resource: res://locale/strings.csv").
+        key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('.lfs-ids', '**/*.import', 'project.godot', 'locale/*.csv') }}
         restore-keys: godot-import-${{ env.GODOT_VERSION }}-
 
     # The native extension (native/, PLAN §3.17). Built before the import so
