@@ -6,7 +6,7 @@ extends GutTest
 
 func test_versions_and_function_patterns() -> void:
 	assert_eq(QrCode.encode("HI").size, 21, "version 1")
-	var qr := QrCode.encode("ionfall://join?host=192.168.1.42&port=47710")
+	var qr := QrCode.encode("blacksite13://join?host=192.168.1.42&port=47710")
 	assert_eq(qr.size, 33, "a join link fits version 4")
 	# Finder corners: dark ring, light ring, dark 3x3 centre.
 	for c: Vector2i in [Vector2i(0, 0), Vector2i(qr.size - 7, 0), Vector2i(0, qr.size - 7)]:

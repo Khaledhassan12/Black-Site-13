@@ -24,7 +24,7 @@ class ExportPlugin:
 	func _supports_platform(platform: EditorExportPlatform) -> bool:
 		return platform is EditorExportPlatformAndroid
 
-	## Join links: ionfall://join?host=…&port=… open the game (PLAN §3.6).
+	## Join links: blacksite13://join?host=…&port=… open the game (PLAN §3.6).
 	## Platform.take_join_link() reads the intent's data.
 	func _get_android_manifest_activity_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
 		return """

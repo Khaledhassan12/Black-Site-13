@@ -34,7 +34,7 @@ Covered by `test_command_bursts_cause_no_visible_corrections`.
 |---|---|
 | LAN discovery: PC dedicated server listed on the phone | ✅ ("Dev PC · test_arena · 0/16") |
 | Multicast lock via `AndroidRuntime` (no native plugin) | ✅ acquired while browsing/hosting |
-| `ionfall://join?host=…&port=…` while the app runs | ✅ joined |
+| `blacksite13://join?host=…&port=…` while the app runs | ✅ joined |
 | App in background 15 s during a match → resume | ✅ server timed it out, client rejoined as the same player (token) |
 | Back to menu with a reason on host shutdown | ✅ "Disconnected from the host" |
 | Incoming phone call during a session | app paused correctly; immersive fullscreen was lost after the call → fixed (re-applied on focus) |

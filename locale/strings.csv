@@ -5,7 +5,7 @@ MENU_HOST,Host Game
 MENU_JOIN,Join Game
 MENU_SETTINGS,Settings
 MENU_QUIT,Quit
-QUIT_CONFIRM,Quit IONFALL?
+QUIT_CONFIRM,Quit Black Site 13?
 MENU_COMING_SOON,Coming in a later milestone
 MENU_PROFILE_NOT_SAVED,Your profile won't be saved on this device
 HUD_SCORE,Score %d
@@ -99,7 +99,7 @@ ABOUT_CREDIT_ENVIRONMENT,"Station environment, astronauts, animations"
 ABOUT_CREDIT_FONTS,Fonts
 ABOUT_CREDIT_ENGINE,Engine
 ABOUT_CREDIT_ONLINE,Online play
-ABOUT_LICENSE,"IONFALL is open source under the MIT License. Third-party assets keep their own licenses; the full list and license texts are in the source repository (art/ASSETS.csv, licenses/)."
+ABOUT_LICENSE,"Black Site 13 is open source under the MIT License. Third-party assets keep their own licenses; the full list and license texts are in the source repository (art/ASSETS.csv, licenses/)."
 ABOUT_SOURCE,Source code and licenses
 SETTINGS_PRESS_KEY,Press a key… (Esc cancels)
 SETTINGS_RESET_KEYS,Reset to defaults
@@ -129,14 +129,14 @@ SETTING_CAPTIONS,Captions for important sounds
 SETTING_SHOW_STATS,Show FPS and latency
 SETTING_UPDATES_CHECK,Check for updates at launch
 UPDATE_TITLE,Update available
-UPDATE_BODY,"IONFALL %s is out (you have %s). Players need the same version to play together."
+UPDATE_BODY,"Black Site 13 %s is out (you have %s). Players need the same version to play together."
 UPDATE_NOW,Update now
 UPDATE_LATER,Later
 UPDATE_CANCEL,Cancel
-UPDATE_DOWNLOADING,Downloading IONFALL %s… %d%%
-UPDATE_INSTALLING,Installing IONFALL %s: the game restarts in a moment.
+UPDATE_DOWNLOADING,Downloading Black Site 13 %s… %d%%
+UPDATE_INSTALLING,Installing Black Site 13 %s: the game restarts in a moment.
 UPDATE_BROWSER,The download opens in your browser: install it from there.
-UPDATE_AVAILABLE,IONFALL %s is available.
+UPDATE_AVAILABLE,Black Site 13 %s is available.
 UPDATE_BUTTON,Update
 UPDATE_FAILED,Update failed: %s
 UPDATE_RETRY,Try again
@@ -294,7 +294,7 @@ NET_ONLINE_ERROR,Online play failed (%s)
 NET_ONLINE_NOT_FOUND,No online game with code %s
 NET_ONLINE_JOINING,Joining online game %s…
 PAUSE_INVITE_CODE,Invite code
-NET_ONLINE_VERSION,That game runs a different version of IONFALL
+NET_ONLINE_VERSION,That game runs a different version of Black Site 13
 MENU_SINGLE_PLAYER,Single Player
 MENU_START,Start
 MENU_WATCH,Watch
@@ -409,7 +409,7 @@ SETTING_THEME_SOURCE_WALLPAPER,From your wallpaper
 SETTING_THEME_SOURCE_ACCENT,From your system accent
 SETTING_THEME_SOURCE_NONE,This device does not share its colours
 SETTING_THEME_NOTE,The theme applies at once and is kept for the next start.
-SETTING_THEME_SAMPLE_TITLE,IONFALL
+SETTING_THEME_SAMPLE_TITLE,Black Site 13
 SETTING_THEME_SAMPLE_BODY,Body text reads at 4.5:1 or better in every theme.
 SETTING_THEME_SAMPLE_DIM,Secondary text
 SETTING_THEME_SAMPLE_BUTTON,Play

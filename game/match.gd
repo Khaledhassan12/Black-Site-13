@@ -1482,7 +1482,7 @@ func _make_pause_panel() -> Control:
 
 ## Hosts show their join code under the pause buttons: the online invite
 ## code, or a LAN QR code (PLAN §3.6) that a phone camera opens as an
-## ionfall://join link, which starts the game and joins.
+## blacksite13://join link, which starts the game and joins.
 func _make_join_code() -> Control:
 	var addresses := Discovery.lan_addresses()
 	var box := VBoxContainer.new()
@@ -1494,7 +1494,7 @@ func _make_join_code() -> Control:
 		return box
 	if addresses.is_empty():
 		return box
-	var link := "ionfall://join?host=%s&port=%d" % [addresses[0], config.port]
+	var link := "blacksite13://join?host=%s&port=%d" % [addresses[0], config.port]
 	var qr := QrCode.encode(link)
 	if qr == null:
 		return box

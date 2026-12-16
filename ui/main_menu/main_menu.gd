@@ -622,7 +622,7 @@ func _notification(what: int) -> void:
 		_try_join_link()
 
 
-## ionfall://join?host=…&port=… (PLAN §3.6): from the command line or an
+## blacksite13://join?host=…&port=… (PLAN §3.6): from the command line or an
 ## Android intent.
 func _try_join_link() -> bool:
 	var link := Platform.take_join_link()

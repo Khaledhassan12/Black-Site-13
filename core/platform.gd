@@ -163,12 +163,12 @@ func set_low_latency_network(enabled: bool) -> void:
 
 
 ## A pending join link (PLAN §3.6), once: {host, port} or {}. Desktop:
-## an `ionfall://join?host=…&port=…` argument. Android: the launch intent's
+## an `blacksite13://join?host=…&port=…` argument. Android: the launch intent's
 ## data, so links work whether the app was running or not.
 func take_join_link() -> Dictionary:
 	var url := ""
 	for a in user_args:
-		if a.begins_with("ionfall://"):
+		if a.begins_with("blacksite13://"):
 			url = a
 	if is_android():
 		var activity: Variant = _android_activity()
@@ -184,10 +184,10 @@ func take_join_link() -> Dictionary:
 
 
 static func parse_join_link(url: String) -> Dictionary:
-	if not url.begins_with("ionfall://join?"):
+	if not url.begins_with("blacksite13://join?"):
 		return {}
 	var out := {"host": "", "port": 47710}
-	for pair in url.substr("ionfall://join?".length()).split("&"):
+	for pair in url.substr("blacksite13://join?".length()).split("&"):
 		var kv := pair.split("=")
 		if kv.size() != 2:
 			continue

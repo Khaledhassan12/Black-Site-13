@@ -76,8 +76,8 @@ func test_browser_lists_and_expires_games() -> void:
 
 
 func test_join_links() -> void:
-	assert_eq(Platform.parse_join_link("ionfall://join?host=192.168.0.9&port=47712"), {"host": "192.168.0.9", "port": 47712})
-	assert_eq(Platform.parse_join_link("ionfall://join?host=10.0.0.2"), {"host": "10.0.0.2", "port": 47710})
-	assert_eq(Platform.parse_join_link("ionfall://join?host=evil.example.com"), {}, "addresses only")
+	assert_eq(Platform.parse_join_link("blacksite13://join?host=192.168.0.9&port=47712"), {"host": "192.168.0.9", "port": 47712})
+	assert_eq(Platform.parse_join_link("blacksite13://join?host=10.0.0.2"), {"host": "10.0.0.2", "port": 47710})
+	assert_eq(Platform.parse_join_link("blacksite13://join?host=evil.example.com"), {}, "addresses only")
 	assert_eq(Platform.parse_join_link("https://example.com"), {})
-	assert_eq(Platform.parse_join_link("ionfall://join?host=10.0.0.2&port=99999")["port"], 65535)
+	assert_eq(Platform.parse_join_link("blacksite13://join?host=10.0.0.2&port=99999")["port"], 65535)
