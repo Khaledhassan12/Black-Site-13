@@ -267,3 +267,73 @@ func test_a_single_tone_per_group_still_reads() -> void:
 
 static func _name(palette: Palette) -> String:
 	return palette.id if palette.accent_id.is_empty() else "%s/%s" % [palette.id, palette.accent_id]
+
+
+## The HUD is drawn over the 3D world, not over a flat panel, so a plate has to
+## survive a bright backdrop. This measures the colour the HUD actually
+## composites - the fixed dark plate with the theme's surface over it only as far
+## as the ceiling leaves room - against the brightest wall in Meridian Station
+## (relative luminance 0.99, measured off a capture). It is the check that was
+## missing: every other test here passes with a Morning plate that composites to
+## 0.93 and turns the HUD into white slabs over the lit deck.
+const BRIGHT_WALL := 0.99
+
+
+func test_a_hud_plate_carries_white_ink_over_the_brightest_wall() -> void:
+	for palette: Palette in _palettes():
+		for role: String in ["deep", "panel", "panel_light"]:
+			var plate := Hud.plate_composite(palette, palette.get(role), 0.6, BRIGHT_WALL)
+			assert_gte(Tonal.contrast(Color.WHITE, plate), Palette.TEXT_FLOOR,
+					"%s: white ink on the %s plate reads %.2f:1 over the brightest wall" % [
+							_name(palette), role, Tonal.contrast(Color.WHITE, plate)])
+			# A light theme must not be what the HUD shows over the world: the
+			# plate has to come out far darker than the surface it is built from.
+			if Tonal.lightness(palette.get(role)) > 0.5:
+				assert_lt(Tonal.lightness(plate), Tonal.lightness(palette.get(role)) - 0.2,
+						"%s: the %s plate stays dark (%.2f) instead of taking the surface (%.2f)" % [
+								_name(palette), role, Tonal.lightness(plate), Tonal.lightness(palette.get(role))])
+
+
+## What the HUD used to draw: the theme's own surface, at its own alpha, straight
+## onto the world. Kept as the measurement the check above exists to fail - if
+## anyone puts the plate back to this, the ink assertion catches it.
+func test_the_old_plate_would_fail_this_check() -> void:
+	var worst := 0.0
+	for palette: Palette in _palettes():
+		var before := 0.6 * Tonal.lightness(palette.get("deep")) + 0.4 * BRIGHT_WALL
+		worst = maxf(worst, before)
+	assert_gt(worst, 0.6, "the old plate formula has to be light over a bright wall, or this check proves nothing")
+
+## The vitals block: its labels sit on the block's own plate over the world, and
+## its fills sit on the same plate. Both are measured against the composite, not
+## the palette: the labels used to be drawn straight onto the world (3.90:1 over
+## the lit deck) and a light theme's health fill vanished into the dark plate, so
+## full and empty looked the same.
+func test_the_vitals_block_reads_over_the_brightest_wall() -> void:
+	var raw_unreadable := 0
+	for palette: Palette in _palettes():
+		var plate := Hud.plate_composite(palette, palette.deep, 0.55, BRIGHT_WALL)
+		assert_gte(Tonal.contrast(Color.WHITE, plate), Palette.TEXT_FLOOR,
+				"%s: the vitals plate carries white ink at %.2f:1" % [_name(palette), Tonal.contrast(Color.WHITE, plate)])
+		for role: String in ["shield", "health"]:
+			var fill := Hud.fill_on_plate(palette, palette.get(role), 0.55, BRIGHT_WALL)
+			assert_gte(Tonal.contrast(fill, plate), Palette.SHAPE_FLOOR,
+					"%s: the %s fill reads %.2f:1 on its own plate" % [_name(palette), role, Tonal.contrast(fill, plate)])
+			if Tonal.contrast(palette.get(role), plate) < Palette.SHAPE_FLOOR:
+				raw_unreadable += 1
+	assert_gt(raw_unreadable, 0,
+			"at least one theme's raw fill has to be unreadable on the plate, or this check proves nothing")
+
+## Every rect the vitals block draws has to be inside its plate, at every scale
+## the HUD can be drawn at. This is the check that was missing twice: first the
+## labels sat outside the per-segment plates, then the HEALTH row fell off the
+## bottom edge of the plate - and both looked fine against a lucky background,
+## which is why a crop was not enough to catch them.
+func test_every_vitals_rect_is_inside_its_plate() -> void:
+	for s: float in [0.8, 1.0, 1.35, 1.8]:
+		var origin := Vector2(40.0 * s, 100.0 * s)
+		var w := 300.0 * s
+		var plate := Hud.vitals_plate(origin, w, s)
+		for r: Rect2 in Hud.vitals_rects(s, origin, w):
+			assert_true(plate.encloses(r),
+					"scale %.2f: the vitals rect %s is not inside the plate %s" % [s, r, plate])

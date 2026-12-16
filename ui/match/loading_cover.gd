@@ -78,7 +78,7 @@ func _init() -> void:
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mode.add_theme_font_override("font", UiStyle.font_display_bold)
 	_mode.add_theme_font_size_override("font_size", 24)
-	_mode.add_theme_color_override("font_color", UiStyle.palette.bg)
+	_mode.add_theme_color_override("font_color", UiStyle.palette.on_accent)
 	badge.add_child(_mode)
 	column.add_child(badge)
 	_map.add_theme_font_size_override("font_size", 72)

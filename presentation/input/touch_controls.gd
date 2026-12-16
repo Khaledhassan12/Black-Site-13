@@ -325,7 +325,7 @@ func _draw() -> void:
 			accent = UiStyle.palette.good
 		if pressed:
 			r *= 0.94  # a slight push-in
-		draw_circle(center, r, Color(accent, 0.4) if pressed else Color(0.0706, 0.0627, 0.0392, 0.45))
+		draw_circle(center, r, Color(accent, 0.4) if pressed else Color(UiStyle.palette.team_plate, 0.55))
 		draw_arc(center, r, 0.0, TAU, 48, Color(accent, 0.95 if pressed else 0.6), 3.0 if b.id == "fire" else 2.0)
 		if b.id == "fire":
 			draw_arc(center, r * 0.82, 0.0, TAU, 48, Color(accent, 0.25), 1.5)
@@ -338,7 +338,7 @@ func _draw() -> void:
 			moving = true
 			var offset: Vector2 = (f.pos - f.origin).limit_length(JOYSTICK_RADIUS)
 			var sprint := -offset.y / JOYSTICK_RADIUS >= SPRINT_THRESHOLD
-			draw_circle(f.origin, JOYSTICK_RADIUS, Color(0.0706, 0.0627, 0.0392, 0.3))
+			draw_circle(f.origin, JOYSTICK_RADIUS, Color(UiStyle.palette.team_plate, 0.42))
 			draw_arc(f.origin, JOYSTICK_RADIUS, 0.0, TAU, 64, Color(UiStyle.palette.accent, 0.5), 2.0)
 			draw_arc(f.origin, JOYSTICK_RADIUS + 8.0, -PI * 0.5 - 0.35, -PI * 0.5 + 0.35, 16,
 					Color(UiStyle.palette.warn, 0.95 if sprint else 0.35), 4.0)
@@ -348,7 +348,7 @@ func _draw() -> void:
 		# Ghost stick where the left thumb rests (it floats: any touch on the
 		# left side starts it), with the sprint notch on top.
 		var hint := Vector2(STICK_HINT.x * screen.y, screen.y * (1.0 - STICK_HINT.y))
-		draw_circle(hint, JOYSTICK_RADIUS * 0.8, Color(0.0706, 0.0627, 0.0392, 0.22))
+		draw_circle(hint, JOYSTICK_RADIUS * 0.8, Color(UiStyle.palette.team_plate, 0.34))
 		draw_arc(hint, JOYSTICK_RADIUS * 0.8, 0.0, TAU, 48, Color(UiStyle.palette.accent, 0.35), 2.0)
 		draw_arc(hint, JOYSTICK_RADIUS * 0.8 + 7.0, -PI * 0.5 - 0.3, -PI * 0.5 + 0.3, 12, Color(UiStyle.palette.warn, 0.45), 3.0)
 		draw_circle(hint, 30.0, Color(UiStyle.palette.accent, 0.18))

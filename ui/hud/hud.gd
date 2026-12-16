@@ -286,13 +286,98 @@ func _skew_rect(r: Rect2, color: Color) -> void:
 		r.position + Vector2(r.size.x, r.size.y), r.position + Vector2(0, r.size.y)]), color)
 
 
+## The HUD is drawn over the 3D world, so a plate cannot be the theme's own
+## surface alone: a light theme turns it near-white and it vanishes over a lit
+## wall. Measured on the brightest wall in Meridian Station (relative luminance
+## 0.99 off a capture), Morning's plate composited to 0.93 - a white slab.
+## The plate is now the fixed dark team plate with the theme's colour over it,
+## only as far as this ceiling allows, so the composite stays under 0.30 over
+## any backdrop. His colours stay where they carry meaning - bars, chips,
+## crosshair, accents - at full saturation.
+## The ceiling is set by the ink, not by taste: white on a plate reads 4.5:1 only
+## while the plate's relative luminance stays at or under 0.183, so the plate has
+## to land below that whatever the theme and whatever the world behind it.
+const PLATE_CEILING := 0.18
+## The fixed dark plate is forced this dark in every theme: `team_plate` is not
+## uniformly dark (Morning's is 0.42), and it is 97% opaque so a white wall can
+## only leak 3% through it.
+const PLATE_BASE_L := 0.14
+const PLATE_BASE_ALPHA := 0.97
+
+## A bar fill sitting on the vitals plate: the theme's colour with its hue kept,
+## lifted until it reads against that plate. A light theme's health colour is
+## dark (Morning's is the text colour), so on the fixed dark plate a full bar and
+## an empty one looked the same. Shield and health both come through here, so
+## they cannot disagree about legibility in the same frame.
+static func fill_on_plate(p: Palette, color: Color, alpha := 0.55, wall := 0.99) -> Color:
+	var plate := plate_composite(p, p.deep, alpha, wall)
+	# The text floor, not the shape floor: a fill that only just clears 3:1 on a
+	# dark plate reads as part of the plate (Morning's health was exactly that,
+	# 3.5:1 and murky). A bar has to be obviously a bar.
+	if Tonal.contrast(color, plate) >= Palette.TEXT_FLOOR:
+		return color
+	var l := Tonal.lightness(color)
+	for _i in 25:
+		l = clampf(l + 0.04, 0.0, 1.0)
+		var probe := Tonal.tone(color, l)
+		if Tonal.contrast(probe, plate) >= Palette.TEXT_FLOOR:
+			return probe
+	return _white()
+
+
+static func _white() -> Color:
+	return Color(1.0, 1.0, 1.0)
+
+
+## The colour a HUD plate actually composites to over a backdrop of luminance
+## `wall`. Static so the test measures what ships instead of the palette alone.
+static func plate_composite(p: Palette, color: Color, alpha: float, wall: float) -> Color:
+	var c := Tonal.lightness(color)
+	var over := PLATE_BASE_ALPHA * minf(Tonal.lightness(p.team_plate), PLATE_BASE_L) \
+			+ (1.0 - PLATE_BASE_ALPHA) * wall
+	# The tint is allowed only as far as the ceiling leaves room above what the
+	# plate already composites to - measured against the composite, not the raw
+	# plate, which is what let a light theme through at 0.48.
+	var room := (PLATE_CEILING - over) / maxf(c - over, 0.001)
+	var a := clampf(minf(alpha, room), 0.0, alpha)
+	var l := a * c + (1.0 - a) * over
+	return Color(l, l, l)
+
+
+## A plate the HUD draws over the world: the fixed dark plate, then the theme's
+## own surface as far as the ceiling allows.
+func _plate(r: Rect2, color: Color, alpha: float) -> void:
+	var base := minf(Tonal.lightness(UiStyle.palette.team_plate), PLATE_BASE_L)
+	_skew_rect(r, Color(Tonal.tone(UiStyle.palette.team_plate, base), PLATE_BASE_ALPHA))
+	var c := Tonal.lightness(color)
+	var over := PLATE_BASE_ALPHA * base
+	var a := clampf(minf(alpha, (PLATE_CEILING - over) / maxf(c - over, 0.001)), 0.0, alpha)
+	if a > 0.01:
+		_skew_rect(r, Color(color, a))
+
+
+## The fixed light end for ink on a plate. `palette.highlight` cannot serve: it
+## is 0.99 in a dark theme and 0.14 in a light one, which is the flip that put
+## dark digits on a white slab in the first place.
+func _ink(a := 1.0) -> Color:
+	return Color(1.0, 1.0, 1.0, a)
+
+
+## A theme colour if it still reads on the plate, otherwise the light end.
+func _on_plate(color: Color, alpha := 0.6) -> Color:
+	var plate := plate_composite(UiStyle.palette, UiStyle.palette.deep, alpha, 0.99)
+	if Tonal.contrast(color, plate) >= Palette.TEXT_FLOOR:
+		return color
+	return _ink(color.a)
+
+
 func _segmented_bar(origin: Vector2, w: float, h: float, value: float, shown: float, color: Color, lost: Color) -> void:
 	var gap := 3.0 * _scale
 	var seg := (w - gap * (BAR_SEGMENTS - 1)) / BAR_SEGMENTS
 	for i in BAR_SEGMENTS:
 		var x := origin.x + i * (seg + gap)
 		var r := Rect2(Vector2(x, origin.y), Vector2(seg, h))
-		_skew_rect(r, Color(UiStyle.palette.deep, 0.55))
+		_plate(r, UiStyle.palette.deep, 0.55)
 		var lo := float(i) / BAR_SEGMENTS
 		var lost_f := clampf((shown - lo) * BAR_SEGMENTS, 0.0, 1.0)
 		var fill_f := clampf((value - lo) * BAR_SEGMENTS, 0.0, 1.0)
@@ -332,11 +417,11 @@ func _draw_top() -> void:
 	var y := 14.0 * s
 	var w := 150.0 * s
 	if _timer_shown:
-		_skew_rect(Rect2(Vector2(x - w * 0.5, y), Vector2(w, 40 * s)), Color(UiStyle.palette.deep, 0.6))
+		_plate(Rect2(Vector2(x - w * 0.5, y), Vector2(w, 40 * s)), UiStyle.palette.deep, 0.6)
 		draw_rect(Rect2(Vector2(x - w * 0.5 + 6 * s, y + 40 * s), Vector2(w - 6 * s, 2 * s)), Color(UiStyle.palette.accent, 0.7))
 		var urgent := _timer_seconds <= 30
 		_text(Vector2(x, y + 31 * s), "%d:%02d" % [floori(_timer_seconds / 60.0), _timer_seconds % 60], 32,
-				UiStyle.palette.warn if urgent else UiStyle.palette.text, HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
+				_on_plate(UiStyle.palette.warn if urgent else _ink()), HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
 		y += 48 * s
 	if _team_scores.size() == 2:
 		# Team scores either side of the centre, ours underlined; our own
@@ -349,9 +434,9 @@ func _draw_top() -> void:
 			UiStyle.draw_team_shape(self, t, Vector2(tx + (-30.0 if t == 0 else 30.0) * s, y + 18 * s), 9.0 * s, col)
 			if t == _team:
 				draw_rect(Rect2(Vector2(tx - 20 * s, y + 34 * s), Vector2(40 * s, 3 * s)), col)
-		_text(Vector2(x, y + 26 * s), "·", 24, UiStyle.palette.text_dim, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(x, y + 26 * s), "·", 24, _on_plate(UiStyle.palette.text_dim), HORIZONTAL_ALIGNMENT_CENTER)
 		y += 30 * s
-	_text(Vector2(x, y + 20 * s), tr("HUD_SCORE") % _score, 20 if _team_scores.is_empty() else 15, UiStyle.palette.text_dim,
+	_text(Vector2(x, y + 20 * s), tr("HUD_SCORE") % _score, 20 if _team_scores.is_empty() else 15, _on_plate(UiStyle.palette.text_dim),
 			HORIZONTAL_ALIGNMENT_CENTER)
 	if not _objective.is_empty():
 		_text(Vector2(x, y + 44 * s), _objective, 18, _objective_color, HORIZONTAL_ALIGNMENT_CENTER, UiStyle.font_display_bold)
@@ -446,25 +531,57 @@ func _draw_indicators(c: Vector2) -> void:
 		draw_arc(c, 118.0 * s, screen - 0.12, screen + 0.12, 6, Color(UiStyle.palette.warn, clampf(g[1], 0.0, 1.0) * 0.8), 4.0 * s)
 
 
+## Every rect the vitals block draws, at a given scale and origin: both labels,
+## both numbers, both bar rows. The plate is the union of these, so a row added
+## later cannot fall outside it - which is how the HEALTH label ended up hanging
+## off the bottom edge twice: once with no plate at all, then one row lower than
+## the plate's height allowed.
+static func vitals_rects(s: float, origin: Vector2, w: float) -> Array[Rect2]:
+	var line := 30.0 * s
+	return [
+		Rect2(origin + Vector2(0, -8 * s) - Vector2(0, line), Vector2(w * 0.5, line)),
+		Rect2(origin + Vector2(w * 0.5, -8 * s) - Vector2(0, line), Vector2(w * 0.5, line)),
+		Rect2(origin, Vector2(w, 16 * s)),
+		Rect2(origin + Vector2(0, 26 * s), Vector2(w, 10 * s)),
+		Rect2(origin + Vector2(0, 32 * s), Vector2(w * 0.5, line)),
+		Rect2(origin + Vector2(w * 0.5, 32 * s), Vector2(w * 0.5, line)),
+	]
+
+
+## The plate for the whole block: the union of what it draws, plus padding.
+static func vitals_plate(origin: Vector2, w: float, s: float, pad := 12.0) -> Rect2:
+	var rects := vitals_rects(s, origin, w)
+	var r: Rect2 = rects[0]
+	for q: Rect2 in rects:
+		r = r.merge(q)
+	return r.grow(pad * s)
+
+
 func _draw_vitals() -> void:
 	var s := _scale
 	var w := 300.0 * s
 	var origin := Vector2(40.0 * s, size.y - 74.0 * s) if not _touch else Vector2(40.0 * s, 96.0 * s)
 	var pulse := 0.75 + 0.25 * sin(_time * 8.0)
+	# One plate for the whole block, sized from the union of everything it draws -
+	# not from the bar stack, which is what left the HEALTH row outside it.
+	_plate(vitals_plate(origin, w, s), UiStyle.palette.deep, 0.55)
 	var shield_col := UiStyle.palette.shield if not _shield_rising else Color(UiStyle.palette.shield, pulse)
 	if _shield_flash > 0.0:
 		shield_col = shield_col.lerp(Color.WHITE, _shield_flash)
-	_text(origin + Vector2(0, -8 * s), tr("HUD_SHIELD"), 15, UiStyle.palette.text_dim)
-	_text(origin + Vector2(w, -8 * s), str(ceili(_shield)), 22, UiStyle.palette.shield, HORIZONTAL_ALIGNMENT_RIGHT, UiStyle.font_display_bold)
-	_segmented_bar(origin, w, 16 * s, _shield / Balance.PLAYER.max_shield, _shield_shown / Balance.PLAYER.max_shield, shield_col,
+	_text(origin + Vector2(0, -8 * s), tr("HUD_SHIELD"), 15, _on_plate(UiStyle.palette.text_dim))
+	_text(origin + Vector2(w, -8 * s), str(ceili(_shield)), 22, _on_plate(fill_on_plate(UiStyle.palette, UiStyle.palette.shield)),
+			HORIZONTAL_ALIGNMENT_RIGHT, UiStyle.font_display_bold)
+	_segmented_bar(origin, w, 16 * s, _shield / Balance.PLAYER.max_shield, _shield_shown / Balance.PLAYER.max_shield,
+			fill_on_plate(UiStyle.palette, shield_col),
 			Color(UiStyle.palette.highlight, 0.55))
 	var o2 := origin + Vector2(0, 26 * s)
 	var low := _health < 40.0
 	var health_col := Color(UiStyle.palette.danger, pulse) if low else UiStyle.palette.health
-	_segmented_bar(o2, w, 10 * s, _health / Balance.PLAYER.max_health, _health_shown / Balance.PLAYER.max_health, health_col,
+	_segmented_bar(o2, w, 10 * s, _health / Balance.PLAYER.max_health, _health_shown / Balance.PLAYER.max_health,
+			fill_on_plate(UiStyle.palette, health_col),
 			Color(UiStyle.palette.danger, 0.7))
-	_text(o2 + Vector2(0, 32 * s), tr("HUD_HEALTH"), 15, UiStyle.palette.text_dim)
-	_text(o2 + Vector2(w, 32 * s), str(ceili(_health)), 22, UiStyle.palette.danger if low else UiStyle.palette.text,
+	_text(o2 + Vector2(0, 32 * s), tr("HUD_HEALTH"), 15, _on_plate(UiStyle.palette.text_dim))
+	_text(o2 + Vector2(w, 32 * s), str(ceili(_health)), 22, _on_plate(UiStyle.palette.danger if low else _ink()),
 			HORIZONTAL_ALIGNMENT_RIGHT, UiStyle.font_display_bold)
 
 
@@ -483,13 +600,13 @@ func _draw_weapon() -> void:
 		var r := Rect2(Vector2(x, top), Vector2(chip_w, chip_h))
 		_slot_rects.append(r)
 		var active := i == _slot
-		_skew_rect(r, Color(UiStyle.palette.accent, 0.85) if active else Color(UiStyle.palette.deep, 0.55))
+		_plate(r, UiStyle.palette.accent if active else UiStyle.palette.deep, 0.85 if active else 0.55)
 		_text(r.position + Vector2(10 * s, 18 * s), "%d  %s" % [i + 1, _slots[i]], 15,
-				UiStyle.palette.bg if active else UiStyle.palette.text_dim)
+				UiStyle.palette.on_accent if active else _on_plate(UiStyle.palette.text_dim))
 		x += chip_w + 6 * s
-	_text(Vector2(right, base - 88 * s), _weapon_name, 20, UiStyle.palette.text_dim, HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(Vector2(right, base - 88 * s), _weapon_name, 20, _on_plate(UiStyle.palette.text_dim), HORIZONTAL_ALIGNMENT_RIGHT)
 	_text(Vector2(right - 230 * s, base - 88 * s), tr("HUD_GRENADES") % _grenades, 18,
-			UiStyle.palette.text if _grenades > 0 else Color(UiStyle.palette.text_dim, 0.5))
+			_on_plate(UiStyle.palette.text if _grenades > 0 else Color(UiStyle.palette.text_dim, 0.5)))
 	if _reload > 0.0:
 		_text(Vector2(right, base - 30 * s), tr("HUD_RELOADING").to_upper(), 34, UiStyle.palette.accent,
 				HORIZONTAL_ALIGNMENT_RIGHT, UiStyle.font_display_bold)
@@ -499,10 +616,10 @@ func _draw_weapon() -> void:
 		var rf: Font = UiStyle.font_body if _reserve < 0 else UiStyle.font_display
 		var rsize := 34.0 if _reserve < 0 else 26.0  # ∞ is a small glyph
 		var rw := rf.get_string_size(reserve, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(rsize * s)).x
-		_text(Vector2(right, base - 24 * s), reserve, rsize, UiStyle.palette.text_dim, HORIZONTAL_ALIGNMENT_RIGHT, rf)
+		_text(Vector2(right, base - 24 * s), reserve, rsize, _on_plate(UiStyle.palette.text_dim), HORIZONTAL_ALIGNMENT_RIGHT, rf)
 		var low := _mag <= ceili(_mag_size * 0.25)
 		_text(Vector2(right - rw - 4 * s, base - 22 * s), str(_mag), 60,
-				UiStyle.palette.danger if _mag == 0 else (UiStyle.palette.warn if low else UiStyle.palette.text), HORIZONTAL_ALIGNMENT_RIGHT,
+				_on_plate(UiStyle.palette.danger if _mag == 0 else (UiStyle.palette.warn if low else _ink())), HORIZONTAL_ALIGNMENT_RIGHT,
 				UiStyle.font_display_bold)
 	# Magazine pips
 	var pip_w := 220.0 * s
