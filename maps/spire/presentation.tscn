@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://cspnbw1bb0wde"]
+[gd_scene format=3 uid="uid://e2om32y6v25m"]
 
 [ext_resource type="Shader" uid="uid://djr60vna1l3fr" path="res://maps/station/space_sky.gdshader" id="1_2b12t"]
 [ext_resource type="ArrayMesh" path="res://maps/spire/meshes/slab.res" id="2_u8je7"]
@@ -53,19 +53,18 @@ radiance_size = 1
 background_mode = 2
 sky = SubResource("Sky_2hp44")
 ambient_light_source = 2
-ambient_light_color = Color(0.32, 0.37, 0.48, 1)
+ambient_light_color = Color(0.5, 0.42, 0.26, 1)
 ambient_light_energy = 0.9
 reflected_light_source = 2
 tonemap_mode = 4
 glow_enabled = true
 glow_intensity = 0.8
-glow_bloom = 0.0
 fog_enabled = true
-fog_light_color = Color(0.25, 0.33, 0.46, 1)
+fog_light_color = Color(0.42, 0.33, 0.18, 1)
 fog_density = 0.004
 fog_sky_affect = 0.0
 
-[node name="SpirePresentation" type="Node3D" unique_id=866778033]
+[node name="SpirePresentation" type="Node3D" unique_id=954651796]
 metadata/layout_hash = "ec478350d8137d9137a297cfe36b3db62e66a1f92a754a0be1c9adc1a220b915"
 metadata/grade = {
 "contrast": 0.2,
@@ -73,10 +72,10 @@ metadata/grade = {
 "shadows": Color(0.02, 0, 0.06, 1)
 }
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=516096477]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1796392486]
 environment = SubResource("Environment_r8b1k")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=461139298]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1635974622]
 transform = Transform3D(0.8660254, 0.37157243, -0.33456528, 0, 0.66913056, 0.74314487, 0.5, -0.64358234, 0.57948405, 0, 0, 0)
 light_color = Color(1, 0.95, 0.88, 1)
 light_energy = 1.3
@@ -84,340 +83,340 @@ shadow_enabled = true
 directional_shadow_mode = 1
 directional_shadow_max_distance = 40.0
 
-[node name="Accent0" type="OmniLight3D" parent="." unique_id=1787351036]
+[node name="Accent0" type="OmniLight3D" parent="." unique_id=1060777874]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, 0)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 18.0
 
-[node name="Accent1" type="OmniLight3D" parent="." unique_id=81225393]
+[node name="Accent1" type="OmniLight3D" parent="." unique_id=1316565721]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 3.2, 0)
 light_color = Color(1, 0.6, 0.25, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 11.0
 
-[node name="Accent2" type="OmniLight3D" parent="." unique_id=1631427239]
+[node name="Accent2" type="OmniLight3D" parent="." unique_id=860483121]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 3.2, 4)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 4.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent3" type="OmniLight3D" parent="." unique_id=684587665]
+[node name="Accent3" type="OmniLight3D" parent="." unique_id=615506645]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 3, -4)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 4.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent4" type="OmniLight3D" parent="." unique_id=1768859381]
+[node name="Accent4" type="OmniLight3D" parent="." unique_id=640257566]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 4, -20)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 1.5
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent5" type="OmniLight3D" parent="." unique_id=1540068957]
+[node name="Accent5" type="OmniLight3D" parent="." unique_id=314438701]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 2.5, -12)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 0.8
 light_bake_mode = 1
 omni_range = 6.0
 
-[node name="Accent6" type="OmniLight3D" parent="." unique_id=1734049125]
+[node name="Accent6" type="OmniLight3D" parent="." unique_id=134918863]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 3, 4)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 4.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent7" type="OmniLight3D" parent="." unique_id=772696622]
+[node name="Accent7" type="OmniLight3D" parent="." unique_id=889521385]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 4, 20)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 1.5
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent8" type="OmniLight3D" parent="." unique_id=641337910]
+[node name="Accent8" type="OmniLight3D" parent="." unique_id=901943762]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 2.5, 12)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 0.8
 light_bake_mode = 1
 omni_range = 6.0
 
-[node name="Accent9" type="OmniLight3D" parent="." unique_id=1986924872]
+[node name="Accent9" type="OmniLight3D" parent="." unique_id=902088986]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 3.2, 0)
 light_color = Color(1, 0.6, 0.25, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 11.0
 
-[node name="Accent10" type="OmniLight3D" parent="." unique_id=1251364621]
+[node name="Accent10" type="OmniLight3D" parent="." unique_id=24092640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 3.2, 4)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 4.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent11" type="OmniLight3D" parent="." unique_id=1956063113]
+[node name="Accent11" type="OmniLight3D" parent="." unique_id=738324130]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 3, -4)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 4.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent12" type="OmniLight3D" parent="." unique_id=1625193105]
+[node name="Accent12" type="OmniLight3D" parent="." unique_id=1316402792]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 4, -20)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 1.5
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent13" type="OmniLight3D" parent="." unique_id=1472722898]
+[node name="Accent13" type="OmniLight3D" parent="." unique_id=751139367]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2.5, -12)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 0.8
 light_bake_mode = 1
 omni_range = 6.0
 
-[node name="Accent14" type="OmniLight3D" parent="." unique_id=1390587964]
+[node name="Accent14" type="OmniLight3D" parent="." unique_id=113664875]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 3, 4)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 4.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent15" type="OmniLight3D" parent="." unique_id=872012942]
+[node name="Accent15" type="OmniLight3D" parent="." unique_id=1588748394]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 4, 20)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 1.5
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent16" type="OmniLight3D" parent="." unique_id=502317986]
+[node name="Accent16" type="OmniLight3D" parent="." unique_id=1956928804]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2.5, 12)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 0.8
 light_bake_mode = 1
 omni_range = 6.0
 
-[node name="Accent17" type="OmniLight3D" parent="." unique_id=1614118630]
+[node name="Accent17" type="OmniLight3D" parent="." unique_id=1653028750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 3.1, -24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent18" type="OmniLight3D" parent="." unique_id=2026402030]
+[node name="Accent18" type="OmniLight3D" parent="." unique_id=1858039509]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.1, -24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent19" type="OmniLight3D" parent="." unique_id=240689041]
+[node name="Accent19" type="OmniLight3D" parent="." unique_id=1492660375]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, -24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent20" type="OmniLight3D" parent="." unique_id=1994094805]
+[node name="Accent20" type="OmniLight3D" parent="." unique_id=1890586339]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.1, -24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent21" type="OmniLight3D" parent="." unique_id=151547821]
+[node name="Accent21" type="OmniLight3D" parent="." unique_id=827730249]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 3.1, -24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent22" type="OmniLight3D" parent="." unique_id=1039470255]
+[node name="Accent22" type="OmniLight3D" parent="." unique_id=1976106530]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 3.1, 24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent23" type="OmniLight3D" parent="." unique_id=386953811]
+[node name="Accent23" type="OmniLight3D" parent="." unique_id=1142877177]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.1, 24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent24" type="OmniLight3D" parent="." unique_id=878051048]
+[node name="Accent24" type="OmniLight3D" parent="." unique_id=904029077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent25" type="OmniLight3D" parent="." unique_id=1774345165]
+[node name="Accent25" type="OmniLight3D" parent="." unique_id=329767840]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.1, 24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Accent26" type="OmniLight3D" parent="." unique_id=1507992641]
+[node name="Accent26" type="OmniLight3D" parent="." unique_id=1285041879]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 3.1, 24.5)
 light_color = Color(0.35, 0.9, 1, 1)
 light_energy = 5.0
 light_bake_mode = 1
 omni_range = 9.0
 
-[node name="Slab" type="MeshInstance3D" parent="." unique_id=487343531]
+[node name="Slab" type="MeshInstance3D" parent="." unique_id=225533370]
 cast_shadow = 0
 mesh = ExtResource("2_u8je7")
 
-[node name="Wall" type="MeshInstance3D" parent="." unique_id=1804229132]
+[node name="Wall" type="MeshInstance3D" parent="." unique_id=1366650197]
 cast_shadow = 0
 mesh = ExtResource("3_fk1e4")
 
-[node name="Cover" type="MeshInstance3D" parent="." unique_id=580898715]
+[node name="Cover" type="MeshInstance3D" parent="." unique_id=383308250]
 cast_shadow = 0
 mesh = ExtResource("4_okgc6")
 
-[node name="TrimCyan" type="MeshInstance3D" parent="." unique_id=917212845]
+[node name="TrimCyan" type="MeshInstance3D" parent="." unique_id=1605185246]
 cast_shadow = 0
 mesh = ExtResource("5_g6yyq")
 
-[node name="TrimOrange" type="MeshInstance3D" parent="." unique_id=1487593343]
+[node name="TrimOrange" type="MeshInstance3D" parent="." unique_id=2065836019]
 cast_shadow = 0
 mesh = ExtResource("6_hiha0")
 
-[node name="SpireGlow" type="MeshInstance3D" parent="." unique_id=1269406472]
+[node name="SpireGlow" type="MeshInstance3D" parent="." unique_id=793051495]
 cast_shadow = 0
 mesh = ExtResource("7_co00d")
 
-[node name="KitTTrim02BasecolorBlueWn" type="MeshInstance3D" parent="." unique_id=1308424561]
+[node name="KitTTrim02BasecolorBlueWn" type="MeshInstance3D" parent="." unique_id=352250397]
 cast_shadow = 0
 mesh = ExtResource("8_4nksp")
 
-[node name="KitTTrim01BasecolorWn" type="MeshInstance3D" parent="." unique_id=176437483]
+[node name="KitTTrim01BasecolorWn" type="MeshInstance3D" parent="." unique_id=549056891]
 cast_shadow = 0
 mesh = ExtResource("9_3t63l")
 
-[node name="KitTTrim01BasecolorWs" type="MeshInstance3D" parent="." unique_id=616632388]
+[node name="KitTTrim01BasecolorWs" type="MeshInstance3D" parent="." unique_id=1640664988]
 cast_shadow = 0
 mesh = ExtResource("10_remnl")
 
-[node name="KitTTrim02BasecolorBlueWs" type="MeshInstance3D" parent="." unique_id=895794332]
+[node name="KitTTrim02BasecolorBlueWs" type="MeshInstance3D" parent="." unique_id=354416057]
 cast_shadow = 0
 mesh = ExtResource("11_lds5a")
 
-[node name="KitTTrim02BasecolorWn" type="MeshInstance3D" parent="." unique_id=352174173]
+[node name="KitTTrim02BasecolorWn" type="MeshInstance3D" parent="." unique_id=1336573472]
 cast_shadow = 0
 mesh = ExtResource("12_liroa")
 
-[node name="KitTTrim02BasecolorWs" type="MeshInstance3D" parent="." unique_id=647384820]
+[node name="KitTTrim02BasecolorWs" type="MeshInstance3D" parent="." unique_id=296789154]
 cast_shadow = 0
 mesh = ExtResource("13_8vhvu")
 
-[node name="KitTTrim02BasecolorEn" type="MeshInstance3D" parent="." unique_id=1561570831]
+[node name="KitTTrim02BasecolorEn" type="MeshInstance3D" parent="." unique_id=2080789589]
 cast_shadow = 0
 mesh = ExtResource("14_nhpqt")
 
-[node name="KitTTrim02BasecolorBlueEn" type="MeshInstance3D" parent="." unique_id=1290145459]
+[node name="KitTTrim02BasecolorBlueEn" type="MeshInstance3D" parent="." unique_id=1291645184]
 cast_shadow = 0
 mesh = ExtResource("15_e1ixm")
 
-[node name="KitTTrim01BasecolorEn" type="MeshInstance3D" parent="." unique_id=1693725189]
+[node name="KitTTrim01BasecolorEn" type="MeshInstance3D" parent="." unique_id=1299819156]
 cast_shadow = 0
 mesh = ExtResource("16_uikl2")
 
-[node name="KitTTrim01BasecolorEs" type="MeshInstance3D" parent="." unique_id=2058933790]
+[node name="KitTTrim01BasecolorEs" type="MeshInstance3D" parent="." unique_id=1971119830]
 cast_shadow = 0
 mesh = ExtResource("17_xqbjb")
 
-[node name="KitTTrim02BasecolorBlueEs" type="MeshInstance3D" parent="." unique_id=1824826921]
+[node name="KitTTrim02BasecolorBlueEs" type="MeshInstance3D" parent="." unique_id=287983954]
 cast_shadow = 0
 mesh = ExtResource("18_r6tau")
 
-[node name="KitTTrim02BasecolorEs" type="MeshInstance3D" parent="." unique_id=50941831]
+[node name="KitTTrim02BasecolorEs" type="MeshInstance3D" parent="." unique_id=525069609]
 cast_shadow = 0
 mesh = ExtResource("19_2ygo8")
 
-[node name="KitTDecalsWs" type="MeshInstance3D" parent="." unique_id=1304745915]
+[node name="KitTDecalsWs" type="MeshInstance3D" parent="." unique_id=55596328]
 cast_shadow = 0
 mesh = ExtResource("20_ufv3g")
 
-[node name="KitTDecalsWn" type="MeshInstance3D" parent="." unique_id=1118885634]
+[node name="KitTDecalsWn" type="MeshInstance3D" parent="." unique_id=1787426712]
 cast_shadow = 0
 mesh = ExtResource("21_5ewxr")
 
-[node name="KitTDecalsEs" type="MeshInstance3D" parent="." unique_id=543816476]
+[node name="KitTDecalsEs" type="MeshInstance3D" parent="." unique_id=1960426692]
 cast_shadow = 0
 mesh = ExtResource("22_l1sex")
 
-[node name="KitTDecalsEn" type="MeshInstance3D" parent="." unique_id=1381526380]
+[node name="KitTDecalsEn" type="MeshInstance3D" parent="." unique_id=770152231]
 cast_shadow = 0
 mesh = ExtResource("23_1r7ug")
 
-[node name="KitTTrim03BasecolorWn" type="MeshInstance3D" parent="." unique_id=1744824270]
+[node name="KitTTrim03BasecolorWn" type="MeshInstance3D" parent="." unique_id=1999511060]
 cast_shadow = 0
 mesh = ExtResource("24_ippgy")
 
-[node name="KitTTrim03CablesWn" type="MeshInstance3D" parent="." unique_id=524188076]
+[node name="KitTTrim03CablesWn" type="MeshInstance3D" parent="." unique_id=1221851805]
 cast_shadow = 0
 mesh = ExtResource("25_glb6x")
 
-[node name="KitTTrim03BasecolorWs" type="MeshInstance3D" parent="." unique_id=143364941]
+[node name="KitTTrim03BasecolorWs" type="MeshInstance3D" parent="." unique_id=1371056099]
 cast_shadow = 0
 mesh = ExtResource("26_taqn4")
 
-[node name="KitTTrim03CablesWs" type="MeshInstance3D" parent="." unique_id=1399680881]
+[node name="KitTTrim03CablesWs" type="MeshInstance3D" parent="." unique_id=1701835282]
 cast_shadow = 0
 mesh = ExtResource("27_nt47p")
 
-[node name="KitTTrim03BasecolorEn" type="MeshInstance3D" parent="." unique_id=884952308]
+[node name="KitTTrim03BasecolorEn" type="MeshInstance3D" parent="." unique_id=243648996]
 cast_shadow = 0
 mesh = ExtResource("28_agf74")
 
-[node name="KitTTrim03CablesEn" type="MeshInstance3D" parent="." unique_id=1147835855]
+[node name="KitTTrim03CablesEn" type="MeshInstance3D" parent="." unique_id=1991858338]
 cast_shadow = 0
 mesh = ExtResource("29_swsy4")
 
-[node name="KitTTrim03BasecolorEs" type="MeshInstance3D" parent="." unique_id=1961406301]
+[node name="KitTTrim03BasecolorEs" type="MeshInstance3D" parent="." unique_id=672777224]
 cast_shadow = 0
 mesh = ExtResource("30_aqsys")
 
-[node name="KitTTrim03CablesEs" type="MeshInstance3D" parent="." unique_id=560526518]
+[node name="KitTTrim03CablesEs" type="MeshInstance3D" parent="." unique_id=337626613]
 cast_shadow = 0
 mesh = ExtResource("31_fhohi")
 
-[node name="KitTPropsCratesBasecolorWn" type="MeshInstance3D" parent="." unique_id=644192538]
+[node name="KitTPropsCratesBasecolorWn" type="MeshInstance3D" parent="." unique_id=340637237]
 cast_shadow = 0
 mesh = ExtResource("32_7psef")
 
-[node name="KitTPropsCratesBasecolorWs" type="MeshInstance3D" parent="." unique_id=1736177566]
+[node name="KitTPropsCratesBasecolorWs" type="MeshInstance3D" parent="." unique_id=1993180461]
 cast_shadow = 0
 mesh = ExtResource("33_dlvm4")
 
-[node name="KitTPropsCratesBasecolorEn" type="MeshInstance3D" parent="." unique_id=1056638485]
+[node name="KitTPropsCratesBasecolorEn" type="MeshInstance3D" parent="." unique_id=266383926]
 cast_shadow = 0
 mesh = ExtResource("34_7jmd3")
 
-[node name="KitTPropsCratesBasecolorEs" type="MeshInstance3D" parent="." unique_id=60996038]
+[node name="KitTPropsCratesBasecolorEs" type="MeshInstance3D" parent="." unique_id=515578945]
 cast_shadow = 0
 mesh = ExtResource("35_bltcs")
 
-[node name="LightmapGI" type="LightmapGI" parent="." unique_id=439440801]
+[node name="LightmapGI" type="LightmapGI" parent="." unique_id=1784680663]
 bounces = 2
 shadowmask_mode = 2
 environment_mode = 3
-environment_custom_color = Color(0.34, 0.38, 0.5, 1)
+environment_custom_color = Color(0.52, 0.43, 0.26, 1)
 environment_custom_energy = 1.1
 light_data = ExtResource("36_u8je7")
 
-[node name="ReflectionProbe" type="ReflectionProbe" parent="." unique_id=1561807817]
+[node name="ReflectionProbe" type="ReflectionProbe" parent="." unique_id=2038906128]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.319783, 0)
 max_distance = 94.49466
 size = Vector3(73.528, 22.760435, 57.527992)
