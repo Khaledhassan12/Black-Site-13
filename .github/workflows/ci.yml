@@ -328,13 +328,18 @@ jobs:
           echo "activity-alias entries in the manifest: $aliases"
           [ "$aliases" -ge 3 ] || { echo "::error::the APK has $aliases launcher aliases, expected at least 3"; exit 1; }
           listing=$(unzip -l "$APK")
+          # aapt2 adds the density's version qualifier to a directory name, so
+          # the check is on the file name at the end of the path.
           for icon in \
-              res/mipmap-anydpi-v26/icon_morning.xml res/mipmap-anydpi-v26/icon_night.xml \
-              res/drawable-mdpi/icon_13_morning.png res/drawable-mdpi/icon_13_night.png; do
-            printf '%s\n' "$listing" | grep -q " $icon$" \
-              || { echo "::error::the APK has no $icon"; exit 1; }
+              icon_morning.xml icon_night.xml \
+              icon_morning.png icon_night.png \
+              icon_morning_foreground.png icon_morning_background.png \
+              icon_night_foreground.png icon_night_background.png \
+              icon_13_morning.png icon_13_night.png; do
+            printf '%s\n' "$listing" | grep -q "/$icon$" \
+              || { echo "::error::the APK carries no $icon"; exit 1; }
           done
-          echo "launcher icon: three aliases, two adaptive icons and two small drawables are in the APK"
+          echo "launcher icon: three aliases, both adaptive icons and both small drawables are in the APK"
           printf '%s\n' "$listing" | grep -E 'icon_morning|icon_night|icon_13_' | awk '{print $1, $4}'
 
       # Manual runs publish the APK as a release asset, so it can be
