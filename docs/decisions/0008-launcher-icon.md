@@ -17,13 +17,26 @@
   step, nine icon sets to draw and a switch on every accent tap. Follow System
   has no icon of its own: it resolves to Morning on a light phone and Night on
   a dark one, which is what the player is looking at.
-- **Android's own mechanism.** `addons/blacksite13_android/plugin.gd` adds two
-  `activity-alias` elements to the generated manifest
-  (`.GodotAppLauncherMorning`, `.GodotAppLauncherNight`), each with its own
-  icon and the same `MAIN`/`LAUNCHER` intent filter, and both shipping
-  `android:enabled="false"`. The default is Godot's own launcher alias,
-  `.GodotAppLauncher`, which keeps `@mipmap/icon` exactly as the export presets
-  build it, so the icon a player has today is the icon the default still shows.
+- **Android's own mechanism.** `addons/blacksite13_android/plugin.gd` adds
+  three `activity-alias` elements to the generated manifest
+  (`.BlackSite13Gold`, `.BlackSite13Morning`, `.BlackSite13Night`), each with
+  its own icon and the same `MAIN`/`LAUNCHER` intent filter. Gold ships
+  `android:enabled="true"` and points at `@mipmap/icon`, exactly what the
+  export presets build, so a fresh install shows the icon the app has always
+  had; the other two ship disabled. `package/show_in_app_library` is off in the
+  Android presets, so Godot's own `.GodotAppLauncher` alias is not a fourth
+  launcher entry.
+- **The entries start a trampoline, not the game.** Each alias targets
+  `BlackSite13LauncherEntry`, a `Theme.NoDisplay` activity that starts
+  `GodotApp` and finishes. This is the part that makes the feature safe: while
+  an alias is the entry the player tapped, that alias is the task's root, and
+  disabling the root finishes the task - so a theme switch from the settings
+  screen would close the game. With the trampoline the task is rooted in
+  `GodotApp`, which is never disabled, and a switch only moves the entry.
+  Measured on a POCO device on HyperOS in expo/exact#1586: with the aliases
+  pointing straight at the activity the app was stopped 1.2 s after the switch;
+  through a trampoline nothing happened to the running app, and the launcher
+  moved the icon to the same home-screen cell about 2.5 s later.
 - **Exactly one is enabled, and the default is the fallback.**
   `core/launcher_icon.gd` resolves the theme to a variant and calls one Java
   method (`com.godot.game.BlackSite13LauncherIcon.apply`). That method enables
@@ -32,7 +45,7 @@
   component that is already in the wanted state, because every change is what
   can move the icon; and it answers `false` instead of throwing when the
   platform refuses. An unknown mode, a build without the class, and a refused
-  call all leave the default icon.
+  call all leave the Gold icon.
 - **The state is the platform's, and it is re-asserted.** The enabled alias
   lives in the package manager, so it survives a restart; `ColorEngine` calls
   the switch at start and on every theme change anyway, so a state left wrong
@@ -59,10 +72,19 @@
 
 ## What this does not do
 
-- **It has not run on a phone.** The alias switch compiles into the app and
-  the GDScript falls back cleanly, but which launchers keep the icon in place
-  and which drop it can only be answered on a real device. The test is: pick
-  Morning, then Night, then Gold, and look at the home screen after each.
+- **It has not run on a phone.** The aliases and the trampoline compile into
+  the app and the GDScript falls back cleanly, but three things can only be
+  answered on a real device: whether the launcher keeps the icon in place,
+  whether it needs a moment or a launcher restart, and whether the launch path
+  through the trampoline behaves. The test is: install, look at the icon, pick
+  Morning, then Night, then Gold, and look again after each.
+- **A launcher that removes rather than moves the icon will lose it.** The
+  measured device moved it to the same cell; launchers that delete the entry
+  and do not re-add it are the known cost the owner accepted.
+- **A later version must not drop a variant.** Per-component state survives an
+  update, so an install whose chosen alias disappears in the next version can
+  end up with no launcher entry at all (expo/exact#1586, finding 9). If a
+  variant is ever removed, its alias must stay in the manifest, disabled.
 - **It is not per accent.** Morning's yellow and Night's red give the same
   icon as that mode's green. Nine variants would be the alternative.
 - **A themed-icon launcher shows the silhouette, not the colour.** On Android

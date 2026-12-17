@@ -36,9 +36,9 @@ const JAVA_CLASS := "com.godot.game.BlackSite13LauncherIcon"
 const GOLD := "gold"
 const MORNING := "morning"
 const NIGHT := "night"
-## Every variant the manifest carries (addons/blacksite13_android/plugin.gd
-## writes the two non-default aliases; the default is Godot's own launcher
-## alias).
+## Every variant the manifest carries: addons/blacksite13_android/plugin.gd
+## writes one launcher alias per variant, all pointing at a trampoline activity
+## so that disabling the one the player launched from cannot finish the game.
 const VARIANTS := [GOLD, MORNING, NIGHT]
 
 

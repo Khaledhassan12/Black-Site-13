@@ -37,23 +37,40 @@ class ExportPlugin:
 """
 
 	# --- The launcher icon that follows the theme (decision 0008) ---
-	# One activity-alias per variant, each with its own icon and the same
-	# MAIN/LAUNCHER filter, so the app can enable exactly one at a time
-	# (core/launcher_icon.gd). Godot's own template already launches through an
-	# alias, .GodotAppLauncher, which stays the default (Gold) icon and keeps
-	# @mipmap/icon exactly as the export presets built it; these two are the
-	# alternatives, and they ship disabled.
+	# Three launcher entries, one per icon, each an activity-alias pointing at a
+	# trampoline activity rather than at GodotApp itself. That indirection is
+	# load-bearing: while an alias is the entry the player tapped, that alias is
+	# the task's root, and disabling the root finishes the task - so a switch
+	# made from the settings screen would close the game. With the trampoline the
+	# task is rooted in GodotApp, which is never disabled, and a switch only
+	# moves the entry (measured on HyperOS in expo/exact#1586, findings 1-3).
+	# `package/show_in_app_library` is off in the Android presets so Godot's own
+	# .GodotAppLauncher alias is not a fourth launcher entry; these three are.
 	const LAUNCHER_VARIANTS := ["morning", "night"]
 
 	func _get_android_manifest_application_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
-		var out := ""
-		for variant: String in LAUNCHER_VARIANTS:
-			out += """
+		return """
+		<activity
+			android:name=".BlackSite13LauncherEntry"
+			android:theme="@android:style/Theme.NoDisplay"
+			android:exported="false"
+			android:excludeFromRecents="true"
+			android:noHistory="true"
+			android:taskAffinity="io.github.khaledhassan.blacksite13.entry" />
+""" + _launcher_alias("Gold", "@mipmap/icon", true) \
+			+ _launcher_alias("Morning", "@mipmap/icon_morning", false) \
+			+ _launcher_alias("Night", "@mipmap/icon_night", false)
+
+	## One launcher entry: the icon, and the same MAIN/LAUNCHER filter as the
+	## app has always had. Gold ships enabled, the other two disabled, so a fresh
+	## install shows exactly the icon the app had before this feature.
+	func _launcher_alias(name: String, icon: String, enabled: bool) -> String:
+		return """
 		<activity-alias
-			android:name=".GodotAppLauncher%s"
-			android:targetActivity=".GodotApp"
-			android:icon="@mipmap/icon_%s"
-			android:enabled="false"
+			android:name=".BlackSite13%s"
+			android:targetActivity=".BlackSite13LauncherEntry"
+			android:icon="%s"
+			android:enabled="%s"
 			android:exported="true">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
@@ -61,8 +78,7 @@ class ExportPlugin:
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>
 		</activity-alias>
-""" % [variant.capitalize(), variant]
-		return out
+""" % [name, icon, "true" if enabled else "false"]
 
 	# --- Epic Online Services (decision 0005) ---
 	# EOSG's manual steps for Android, done at export time so the generated
@@ -314,17 +330,18 @@ import android.content.pm.PackageManager;
  * Android cannot repaint an app's icon at runtime, so the app declares one
  * activity-alias per icon (AndroidManifest.xml, written at export time by
  * addons/blacksite13_android/plugin.gd) and this class enables exactly one of
- * them. The aliases are .GodotAppLauncher (the default, Gold) and the Morning
- * and Night ones; the default is the alias Godot's own template launches
- * through, so a build that never calls this keeps the icon it always had.
+ * them. The aliases are .BlackSite13Gold (enabled, the icon the app has always
+ * had), .BlackSite13Morning and .BlackSite13Night (disabled), and each one
+ * starts BlackSite13LauncherEntry rather than GodotApp, so disabling the entry
+ * the player launched from never finishes the running task.
  *
  * Written at export time by addons/blacksite13_android/plugin.gd and called
  * from GDScript through JavaClassWrapper (core/launcher_icon.gd).
  */
 public final class BlackSite13LauncherIcon {
-	private static final String DEFAULT = ".GodotAppLauncher";
-	private static final String MORNING = ".GodotAppLauncherMorning";
-	private static final String NIGHT = ".GodotAppLauncherNight";
+	private static final String DEFAULT = ".BlackSite13Gold";
+	private static final String MORNING = ".BlackSite13Morning";
+	private static final String NIGHT = ".BlackSite13Night";
 	private static final String[] ALL = {DEFAULT, MORNING, NIGHT};
 
 	private static Context context;
@@ -390,15 +407,46 @@ public final class BlackSite13LauncherIcon {
 }
 """
 
+	const LAUNCHER_ENTRY_CLASS := "res://android/build/src/main/java/com/godot/game/BlackSite13LauncherEntry.java"
+	const LAUNCHER_ENTRY_SOURCE := """package com.godot.game;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+
+/**
+ * What a launcher entry starts, which starts GodotApp and gets out of the way.
+ *
+ * The launcher aliases point here rather than at GodotApp so the app's task is
+ * rooted in an activity that is never disabled: while an alias is the task's
+ * root, disabling that alias finishes the task, and the theme switch would
+ * then close the game from the settings screen. Theme.NoDisplay means the hop
+ * is never drawn. Measured on HyperOS in expo/exact#1586 (findings 1-3).
+ *
+ * Written at export time by addons/blacksite13_android/plugin.gd.
+ */
+public final class BlackSite13LauncherEntry extends Activity {
+	@Override
+	protected void onCreate(Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+		Intent intent = new Intent(this, GodotApp.class);
+		intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+		startActivity(intent);
+		finish();
+	}
+}
+"""
+
 	func _write_launcher_icon_class() -> void:
 		if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://android/build")):
 			return
 		_store(LAUNCHER_ICON_CLASS, LAUNCHER_ICON_SOURCE)
+		_store(LAUNCHER_ENTRY_CLASS, LAUNCHER_ENTRY_SOURCE)
 		# Same package, so no import is needed. Without this line apply()
 		# returns false and the icon stays the default.
 		_patch("res://android/build/src/main/java/com/godot/game/GodotApp.java",
 				"\t\tEdgeToEdge.enable(this);\n",
-				"\t\tEdgeToEdge.enable(this);\n\t\tBlackSite13LauncherIcon.attach(this); // %s" % LAUNCHER_MARK,
+				"\t\tEdgeToEdge.enable(this);\n\t\tBlackSite13LauncherIcon.attach(this); // %s\n" % LAUNCHER_MARK,
 				false)
 
 
