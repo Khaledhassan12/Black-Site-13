@@ -311,6 +311,32 @@ jobs:
             echo "| shader cache: clustered / mobile / forward-plus-only | $fwd / $mob / $fwdonly |"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The launcher icon switch is a manifest feature: three activity-aliases
+      # and their mipmaps have to be in the APK, or the setting silently does
+      # nothing. Proved from the artifact, like the shader cache above.
+      - name: Check the launcher icon variants are in the APK
+        run: |
+          set -euo pipefail
+          APK=build/android/blacksite13.apk
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
+          "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" > "$RUNNER_TEMP/manifest.txt"
+          for name in BlackSite13Gold BlackSite13Morning BlackSite13Night BlackSite13LauncherEntry; do
+            grep -q "$name" "$RUNNER_TEMP/manifest.txt" \
+              || { echo "::error::the APK's manifest has no $name"; exit 1; }
+          done
+          aliases=$(grep -c 'E: activity-alias' "$RUNNER_TEMP/manifest.txt" || true)
+          echo "activity-alias entries in the manifest: $aliases"
+          [ "$aliases" -ge 3 ] || { echo "::error::the APK has $aliases launcher aliases, expected at least 3"; exit 1; }
+          listing=$(unzip -l "$APK")
+          for icon in \
+              res/mipmap-anydpi-v26/icon_morning.xml res/mipmap-anydpi-v26/icon_night.xml \
+              res/drawable-mdpi/icon_13_morning.png res/drawable-mdpi/icon_13_night.png; do
+            printf '%s\n' "$listing" | grep -q " $icon$" \
+              || { echo "::error::the APK has no $icon"; exit 1; }
+          done
+          echo "launcher icon: three aliases, two adaptive icons and two small drawables are in the APK"
+          printf '%s\n' "$listing" | grep -E 'icon_morning|icon_night|icon_13_' | awk '{print $1, $4}'
+
       # Manual runs publish the APK as a release asset, so it can be
       # downloaded on a phone as one file instead of unzipping an artifact.
       - name: Publish the APK as a release asset
