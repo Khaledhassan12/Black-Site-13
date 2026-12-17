@@ -5,6 +5,10 @@ extends EditorPlugin
 ## quit. LightmapGI has no scripting API for baking, so this presses the
 ## editor button. Does nothing in normal editor sessions.
 
+## How long to give the editor to finish its own background work before the
+## bake starts, and again before the scene is saved and the editor quits.
+const IDLE_TIMEOUT := 300.0
+
 var _scene: String = ""
 
 
@@ -53,6 +57,15 @@ func _bake() -> void:
 		ResourceSaver.save(LightmapGIData.new(), data_path)
 		lm.light_data = load(data_path)
 	var before := FileAccess.get_modified_time(data_path) if FileAccess.file_exists(data_path) else 0
+	# A fresh checkout has no .godot/scene_groups_cache.cfg, so the editor's
+	# first scan rebuilds it afterwards, one progress step per scene in the
+	# project. Godot's progress dialog runs the main loop from inside its own
+	# task bookkeeping, so a rebuild that lands during the bake re-enters it,
+	# opens a second task under the same name and leaves its task list
+	# corrupted: the bake completes, then the editor dies on the way out with
+	# signal 11 (spire, run 49803850911). The bake therefore only starts once
+	# the editor has no progress work left to run.
+	await _wait_until_idle()
 	if EditorInterface.get_edited_scene_root() != root:
 		_finish("%s is no longer the edited scene" % _scene, 1)
 		return
@@ -64,9 +77,44 @@ func _bake() -> void:
 	if FileAccess.get_modified_time(data_path) == before:
 		_finish("bake timed out", 1)
 		return
+	# The new lightmap file starts a rescan of its own; let the editor finish
+	# that before the scene is saved and the editor quits, so nothing is left
+	# half-done at shutdown.
+	await _wait_until_idle()
 	EditorInterface.save_scene()
-	await get_tree().create_timer(1.0).timeout
+	await _wait_until_idle()
 	_finish("baked %s in %.0f s" % [_scene, waited], 0)
+
+
+## Waits until the editor's file system has stopped scanning and no progress
+## task is on screen: the two things whose own work can otherwise land inside
+## the bake's progress task.
+func _wait_until_idle() -> void:
+	var fs := EditorInterface.get_resource_filesystem()
+	var waited := 0.0
+	while waited < IDLE_TIMEOUT:
+		await get_tree().create_timer(1.0).timeout
+		waited += 1.0
+		if not fs.is_scanning() and not _progress_showing():
+			return
+	print("BAKE: the editor was still busy after %.0f s" % IDLE_TIMEOUT)
+
+
+## Whether the editor has a progress task on screen. ProgressDialog is not a
+## scripting class, so it is found by its class name rather than by name.
+func _progress_showing() -> bool:
+	var dialog := _find_class(get_tree().root, "ProgressDialog")
+	return dialog != null and (dialog as CanvasItem).is_visible_in_tree()
+
+
+func _find_class(node: Node, type_name: String) -> Node:
+	if node.get_class() == type_name:
+		return node
+	for child in node.get_children():
+		var found := _find_class(child, type_name)
+		if found != null:
+			return found
+	return null
 
 
 func _find_button(node: Node, text: String) -> Button:
