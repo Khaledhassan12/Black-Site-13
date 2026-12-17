@@ -420,8 +420,9 @@ import android.os.Bundle;
  * The launcher aliases point here rather than at GodotApp so the app's task is
  * rooted in an activity that is never disabled: while an alias is the task's
  * root, disabling that alias finishes the task, and the theme switch would
- * then close the game from the settings screen. Theme.NoDisplay means the hop
- * is never drawn. Measured on HyperOS in expo/exact#1586 (findings 1-3).
+ * then close the game from the settings screen. The launch intent is forwarded
+ * whole, because Godot reads the restart arguments off it. Theme.NoDisplay
+ * means the hop is never drawn. Measured on HyperOS in expo/exact#1586 (findings 1-3).
  *
  * Written at export time by addons/blacksite13_android/plugin.gd.
  */
@@ -429,7 +430,12 @@ public final class BlackSite13LauncherEntry extends Activity {
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
-		Intent intent = new Intent(this, GodotApp.class);
+		// The launch intent is forwarded whole: a restart into another renderer
+		// (OS.set_restart_on_exit) and a launcher intent both arrive here, and
+		// GodotApp reads the arguments and extras off it.
+		Intent incoming = getIntent();
+		Intent intent = incoming != null ? new Intent(incoming) : new Intent();
+		intent.setClass(this, GodotApp.class);
 		intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 		startActivity(intent);
 		finish();

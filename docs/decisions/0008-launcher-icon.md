@@ -33,6 +33,8 @@
   disabling the root finishes the task - so a theme switch from the settings
   screen would close the game. With the trampoline the task is rooted in
   `GodotApp`, which is never disabled, and a switch only moves the entry.
+  It forwards the launch intent whole, because Godot reads the restart
+  arguments off it (a renderer change restarts the app through that path).
   Measured on a POCO device on HyperOS in expo/exact#1586: with the aliases
   pointing straight at the activity the app was stopped 1.2 s after the switch;
   through a trampoline nothing happened to the running app, and the launcher
