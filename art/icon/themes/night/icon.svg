@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- 13B icon: art/icon/background.svg + foreground.svg (tools/store_art.tscn renders the PNGs). -->
+  <defs>
+    <radialGradient id="bspace" cx="0.42" cy="0.38" r="0.8">
+      <stop offset="0" stop-color="#000100"/>
+      <stop offset="0.6" stop-color="#000000"/>
+      <stop offset="1" stop-color="#000000"/>
+    </radialGradient>
+    <linearGradient id="bplanet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a3c20"/>
+      <stop offset="0.25" stop-color="#000100"/>
+      <stop offset="1" stop-color="#000000"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bspace)"/>
+  <circle cx="512" cy="1900" r="1180" fill="url(#bplanet)"/>
+  <circle cx="512" cy="1900" r="1180" fill="none" stroke="#3ddc84" stroke-width="8" stroke-opacity="0.75"/>
+  <circle cx="190" cy="180" r="5" fill="#3ddc84" fill-opacity="0.7"/>
+  <circle cx="820" cy="260" r="4" fill="#3ddc84" fill-opacity="0.6"/>
+  <circle cx="760" cy="120" r="3" fill="#3ddc84" fill-opacity="0.5"/>
+  <circle cx="140" cy="520" r="3" fill="#3ddc84" fill-opacity="0.45"/>
+  <circle cx="880" cy="520" r="4" fill="#3ddc84" fill-opacity="0.5"/>
+
+  <!-- The 13B mark, gold on the site's own sky. -->
+  <g transform="translate(174.00,279.00) scale(3.93023)"><path d="M0.00,0.00 L29.40,0.00 L29.40,97.20 L11.40,97.20 L11.40,18.00 L0.00,18.00 Z" fill="#3ddc84"/><path d="M37.50,0.00 L103.20,0.00 L103.20,16.20 L62.20,57.20 L50.00,57.20 L50.00,44.00 L76.40,17.60 L37.50,17.60 Z" fill="#3ddc84"/><path d="M90.40,39.20 A29.51,29.51 0 0 1 106.10,70.60 A31.15,31.15 0 0 1 74.00,97.20 L38.10,97.15 L37.38,95.40 L37.38,80.60 L38.50,79.50 L77.75,79.50 A13.14,13.14 0 0 0 87.90,61.20 A12.63,12.63 0 0 0 78.60,53.10 L78.00,51.75 L88.25,41.00 A3.11,3.11 0 0 0 90.40,39.20 Z" fill="#3ddc84"/><path d="M112.88,0.00 L142.62,0.00 A27.45,27.45 0 0 1 161.00,46.62 A26.19,26.19 0 0 1 172.25,71.25 A29.58,29.58 0 0 1 137.12,97.25 L101.50,97.25 L101.00,96.75 L101.12,95.75 L103.38,93.75 L107.12,89.12 L109.75,84.88 L111.50,80.38 L112.38,79.75 L145.12,79.50 A11.43,11.43 0 0 0 142.75,57.00 L114.38,57.00 L113.25,56.12 L111.12,49.50 L107.38,43.25 L105.38,41.25 L105.50,40.00 L141.75,39.60 A11.08,11.08 0 0 0 139.75,17.60 L114.00,17.50 A0.90,0.90 0 0 1 112.12,16.60 L112.12,0.75 Z" fill="#3ddc84"/></g>
+</svg>

@@ -19,6 +19,7 @@ var _system: Dictionary = {}
 func _ready() -> void:
 	Events.settings_changed.connect(_on_setting_changed)
 	_palette = _resolve()
+	LauncherIcon.apply(mode(), _palette.dark)
 	Log.i("theme", "theme: %s (%s)" % [_describe(_palette), "dark" if _palette.dark else "light"])
 
 
@@ -82,6 +83,7 @@ func _resolve() -> Palette:
 
 func _apply() -> void:
 	_palette = _resolve()
+	LauncherIcon.apply(mode(), _palette.dark)
 	UiStyle.set_palette(_palette)
 	_repaint(get_tree().root)
 	changed.emit(_palette)

@@ -36,6 +36,34 @@ class ExportPlugin:
 			</intent-filter>
 """
 
+	# --- The launcher icon that follows the theme (decision 0008) ---
+	# One activity-alias per variant, each with its own icon and the same
+	# MAIN/LAUNCHER filter, so the app can enable exactly one at a time
+	# (core/launcher_icon.gd). Godot's own template already launches through an
+	# alias, .GodotAppLauncher, which stays the default (Gold) icon and keeps
+	# @mipmap/icon exactly as the export presets built it; these two are the
+	# alternatives, and they ship disabled.
+	const LAUNCHER_VARIANTS := ["morning", "night"]
+
+	func _get_android_manifest_application_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
+		var out := ""
+		for variant: String in LAUNCHER_VARIANTS:
+			out += """
+		<activity-alias
+			android:name=".GodotAppLauncher%s"
+			android:targetActivity=".GodotApp"
+			android:icon="@mipmap/icon_%s"
+			android:enabled="false"
+			android:exported="true">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+""" % [variant.capitalize(), variant]
+		return out
+
 	# --- Epic Online Services (decision 0005) ---
 	# EOSG's manual steps for Android, done at export time so the generated
 	# build template (android/, not committed) never needs hand edits.
@@ -132,6 +160,8 @@ public final class BlackSite13SystemColors {
 
 	func _export_begin(_features: PackedStringArray, _is_debug: bool, _path: String, _flags: int) -> void:
 		_write_system_colors()
+		_write_theme_icons()
+		_write_launcher_icon_class()
 		if not FileAccess.file_exists(EOS_AAR):
 			return
 		# The EOS SDK's manifest needs its login redirect scheme.
@@ -172,6 +202,203 @@ public final class BlackSite13SystemColors {
 		_patch("res://android/build/src/main/java/com/godot/game/GodotApp.java",
 				"\t\tEdgeToEdge.enable(this);\n",
 				"\t\tEdgeToEdge.enable(this);\n\t\tBlackSite13SystemColors.attach(this); // %s\n" % SYSTEM_MARK,
+				false)
+
+
+	# --- The icon each launcher variant points at (decision 0008) ---
+	# Rendered here from the committed art instead of shipped as PNGs: the
+	# generated build template is rewritten on every export, so these mipmaps go
+	# in beside the ones Godot writes for the default icon
+	# (platform/android/export/export_plugin.cpp, ICON_DENSITIES).
+	const THEME_ICON_DIR := "res://art/icon/themes/"
+	## mipmap directory -> legacy icon size, px.
+	const LEGACY_ICONS := {"mipmap-mdpi-v4": 48, "mipmap-hdpi-v4": 72, "mipmap-xhdpi-v4": 96,
+			"mipmap-xxhdpi-v4": 144, "mipmap-xxxhdpi-v4": 192, "mipmap": 192}
+	## mipmap directory -> adaptive layer size, px (108 dp at that density).
+	const ADAPTIVE_LAYERS := {"mipmap-mdpi-v4": 108, "mipmap-hdpi-v4": 162, "mipmap-xhdpi-v4": 216,
+			"mipmap-xxhdpi-v4": 324, "mipmap-xxxhdpi-v4": 432, "mipmap": 432}
+	## The agreed small-size rule: 13B reads at 48 px and above, the 13 alone
+	## below it. Every legacy icon is 48 px or larger, so this is the art a
+	## smaller slot (the 32 px drawable below) takes.
+	const SMALL_ICON_PX := 32
+	const ADAPTIVE_ICON := """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+	<background android:drawable="@mipmap/icon_%s_background"/>
+	<foreground android:drawable="@mipmap/icon_%s_foreground"/>
+%s</adaptive-icon>
+"""
+
+	func _write_theme_icons() -> void:
+		if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://android/build")):
+			return  # no Android build template in this checkout: nothing to write into
+		var res := ProjectSettings.globalize_path("res://android/build/res")
+		var monochrome := "    <monochrome android:drawable=\"@mipmap/icon_monochrome\"/>\n" if _has_monochrome() else ""
+		for variant: String in LAUNCHER_VARIANTS:
+			var dir := THEME_ICON_DIR + variant + "/"
+			var background := _svg(dir + "background.svg")
+			var foreground := _svg(dir + "foreground.svg")
+			var full := _svg(dir + "icon.svg")
+			var small := _svg(dir + "small.svg")
+			if background == null or foreground == null or full == null or small == null:
+				return
+			for density: String in LEGACY_ICONS:
+				_save_icon(res.path_join(density).path_join("icon_%s.png" % variant), full, LEGACY_ICONS[density])
+				_save_icon(res.path_join(density).path_join("icon_%s_foreground.png" % variant), foreground,
+						ADAPTIVE_LAYERS[density])
+				_save_icon(res.path_join(density).path_join("icon_%s_background.png" % variant), background,
+						ADAPTIVE_LAYERS[density])
+			_store(res.path_join("mipmap-anydpi-v26").path_join("icon_%s.xml" % variant),
+					ADAPTIVE_ICON % [variant, variant, monochrome])
+			_save_icon(res.path_join("drawable-mdpi").path_join("icon_13_%s.png" % variant), small, SMALL_ICON_PX)
+
+	func _svg(path: String) -> Image:
+		var text := FileAccess.get_file_as_string(path)
+		if text.is_empty():
+			push_error("BlackSite13Android: can't read %s" % path)
+			return null
+		var img := Image.new()
+		if img.load_svg_from_string(text, 1.0) != OK:
+			push_error("BlackSite13Android: can't render %s" % path)
+			return null
+		img.convert(Image.FORMAT_RGBA8)
+		return img
+
+	## One mipmap at the density's own size. PNG, so the art stays lossless.
+	func _save_icon(path: String, src: Image, px: int) -> void:
+		var img := src.duplicate() as Image
+		if img.get_width() != px:
+			img.resize(px, px, Image.INTERPOLATE_LANCZOS)
+		_store(path, img.save_png_to_buffer())
+
+	func _store(path: String, data: Variant) -> void:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		if f == null:
+			push_error("BlackSite13Android: can't write %s" % path)
+			return
+		if data is PackedByteArray:
+			f.store_buffer(data)
+		else:
+			f.store_string(str(data))
+		f.close()
+
+	## True when the preset carries a monochrome layer, so the variant icons
+	## keep it (Android 13+ themed icons draw that layer, not the colour one).
+	func _has_monochrome() -> bool:
+		var cfg := ConfigFile.new()
+		if cfg.load("res://export_presets.cfg") != OK:
+			return false
+		for section: String in cfg.get_sections():
+			if str(cfg.get_value(section, "platform", "")) != "Android":
+				continue
+			if not str(cfg.get_value(section, "launcher_icons/adaptive_monochrome_432x432", "")).strip_edges().is_empty():
+				return true
+		return false
+
+
+	# --- The switch itself (decision 0008) ---
+	# The alias state is a package-manager setting, which GDScript reaches only
+	# through JavaClassWrapper, so the call lives in Java: one method, called
+	# from core/launcher_icon.gd with the variant the theme resolved to.
+	const LAUNCHER_MARK := "BLACKSITE13-LAUNCHER-ICON"
+	const LAUNCHER_ICON_CLASS := "res://android/build/src/main/java/com/godot/game/BlackSite13LauncherIcon.java"
+	const LAUNCHER_ICON_SOURCE := """package com.godot.game;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.pm.PackageManager;
+
+/**
+ * Which launcher icon Black Site 13 shows, for the theme the player picked.
+ *
+ * Android cannot repaint an app's icon at runtime, so the app declares one
+ * activity-alias per icon (AndroidManifest.xml, written at export time by
+ * addons/blacksite13_android/plugin.gd) and this class enables exactly one of
+ * them. The aliases are .GodotAppLauncher (the default, Gold) and the Morning
+ * and Night ones; the default is the alias Godot's own template launches
+ * through, so a build that never calls this keeps the icon it always had.
+ *
+ * Written at export time by addons/blacksite13_android/plugin.gd and called
+ * from GDScript through JavaClassWrapper (core/launcher_icon.gd).
+ */
+public final class BlackSite13LauncherIcon {
+	private static final String DEFAULT = ".GodotAppLauncher";
+	private static final String MORNING = ".GodotAppLauncherMorning";
+	private static final String NIGHT = ".GodotAppLauncherNight";
+	private static final String[] ALL = {DEFAULT, MORNING, NIGHT};
+
+	private static Context context;
+
+	private BlackSite13LauncherIcon() {}
+
+	/** Called once from GodotApp.onCreate. */
+	public static void attach(Context appContext) {
+		context = appContext.getApplicationContext();
+	}
+
+	/**
+	 * Enables the alias for `variant` and disables the other two, in that
+	 * order, so a launcher that reads the package between the two calls never
+	 * finds nothing enabled. An unknown variant means the default icon, which
+	 * is also what a build without these aliases keeps. Returns false when the
+	 * platform refused the call; the state the player had is left alone.
+	 */
+	public static boolean apply(String variant) {
+		if (context == null) {
+			return false;
+		}
+		String want = DEFAULT;
+		if ("morning".equals(variant)) {
+			want = MORNING;
+		} else if ("night".equals(variant)) {
+			want = NIGHT;
+		}
+		PackageManager pm = context.getPackageManager();
+		try {
+			_enable(pm, want, true);
+			for (String other : ALL) {
+				if (!other.equals(want)) {
+					_enable(pm, other, false);
+				}
+			}
+			return true;
+		} catch (IllegalArgumentException | SecurityException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Sets one alias, and only when it is not already in that state: every
+	 * change makes launchers re-read the app's components, which is what can
+	 * drop the icon off a home screen.
+	 */
+	private static void _enable(PackageManager pm, String name, boolean enabled) {
+		int now = pm.getComponentEnabledSetting(_component(name));
+		boolean is = now == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+				|| (now == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && name.equals(DEFAULT));
+		if (is == enabled) {
+			return;
+		}
+		pm.setComponentEnabledSetting(_component(name),
+				enabled ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+				PackageManager.DONT_KILL_APP);
+	}
+
+	private static ComponentName _component(String name) {
+		return new ComponentName(context.getPackageName(), context.getPackageName() + name);
+	}
+}
+"""
+
+	func _write_launcher_icon_class() -> void:
+		if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://android/build")):
+			return
+		_store(LAUNCHER_ICON_CLASS, LAUNCHER_ICON_SOURCE)
+		# Same package, so no import is needed. Without this line apply()
+		# returns false and the icon stays the default.
+		_patch("res://android/build/src/main/java/com/godot/game/GodotApp.java",
+				"\t\tEdgeToEdge.enable(this);\n",
+				"\t\tEdgeToEdge.enable(this);\n\t\tBlackSite13LauncherIcon.attach(this); // %s" % LAUNCHER_MARK,
 				false)
 
 
