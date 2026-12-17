@@ -1,0 +1,63 @@
+name: Daily upstream sync
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sync from upstream (this fork's own files always win)
+        env:
+          UPSTREAM_URL: https://github.com/Lunavael-Studios/IONFALL.git
+          UPSTREAM_BRANCH: main
+        run: |
+          set -e
+          BRANCH=$(git symbolic-ref --short HEAD)
+          PRE_MERGE=$(git rev-parse HEAD)
+          git remote add upstream "$UPSTREAM_URL"
+          git fetch upstream "$UPSTREAM_BRANCH"
+          UP="upstream/$UPSTREAM_BRANCH"
+          if git merge-base --is-ancestor "$UP" HEAD; then
+            echo "Up to date: upstream has nothing this fork lacks."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set +e
+          git merge --no-commit --no-ff "$UP"
+          MERGE_RC=$?
+          set -e
+          # Every conflicted path is a file this fork carries itself (the fork
+          # renamed packages, so git pairs upstream files with the fork's
+          # renamed copies). Keep the fork's version: never take upstream over
+          # work done here.
+          for f in $(git ls-files -u | awk '{print $4}' | sort -u); do
+            if git cat-file -e "HEAD:$f" 2>/dev/null; then
+              git checkout --ours -- "$f" && git add -- "$f"
+            else
+              # Upstream added a file this fork has no copy of; it would land in
+              # the old package namespace and not build, so leave it out.
+              git rm -q -f -- "$f" 2>/dev/null || true
+            fi
+          done
+          # Workflow files stay exactly as this fork has them: the Actions token
+          # may not modify .github/workflows, and these are the fork's own files.
+          git rm -r -f --quiet .github/workflows 2>/dev/null || true
+          rm -rf .github/workflows
+          git checkout "$PRE_MERGE" -- .github/workflows 2>/dev/null || true
+          if git diff --cached --quiet && [ "$MERGE_RC" -eq 0 ]; then
+            git merge --abort 2>/dev/null || true
+            echo "Merge produced no changes."
+            exit 0
+          fi
+          git commit --no-edit
+          git push origin "$BRANCH"
+          echo "Merged upstream; files this fork carries were kept exactly as they are."
