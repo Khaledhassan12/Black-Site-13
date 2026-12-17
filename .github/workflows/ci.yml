@@ -327,20 +327,66 @@ jobs:
           aliases=$(grep -c 'E: activity-alias' "$RUNNER_TEMP/manifest.txt" || true)
           echo "activity-alias entries in the manifest: $aliases"
           [ "$aliases" -ge 3 ] || { echo "::error::the APK has $aliases launcher aliases, expected at least 3"; exit 1; }
-          listing=$(unzip -l "$APK")
-          # aapt2 adds the density's version qualifier to a directory name, so
-          # the check is on the file name at the end of the path.
-          for icon in \
-              icon_morning.xml icon_night.xml \
-              icon_morning.png icon_night.png \
-              icon_morning_foreground.png icon_morning_background.png \
-              icon_night_foreground.png icon_night_background.png \
-              icon_13_morning.png icon_13_night.png; do
-            printf '%s\n' "$listing" | grep -q "/$icon$" \
-              || { echo "::error::the APK carries no $icon"; exit 1; }
-          done
-          echo "launcher icon: three aliases, both adaptive icons and both small drawables are in the APK"
-          printf '%s\n' "$listing" | grep -E 'icon_morning|icon_night|icon_13_' | awk '{print $1, $4}'
+          # Release builds shorten ZIP paths. Verify the named compiled resources
+          # and check that each required configuration resolves to a file in the APK.
+          "$AAPT2" dump resources "$APK" > "$RUNNER_TEMP/resources.txt"
+          python3 - "$APK" "$RUNNER_TEMP/resources.txt" "$RUNNER_TEMP/manifest.txt" <<'PY'
+          import re
+          import sys
+          from collections import defaultdict
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          files = defaultdict(dict)
+          names_by_id = {}
+          name = None
+          for line in Path(sys.argv[2]).read_text().splitlines():
+              if line.lstrip().startswith("resource "):
+                  entry = re.match(r"\s*resource (0x[0-9a-f]+) (\S+)", line)
+                  name = entry[2] if entry else None
+                  if entry:
+                      names_by_id[entry[1]] = name
+              elif name and (entry := re.match(r"\s*\(([^)]*)\) \(file\) (res/\S+)", line)):
+                  config = re.sub(r"-v[0-9]+$", "", entry[1])
+                  files[name][config] = entry[2]
+
+          densities = ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+          missing = []
+          with ZipFile(sys.argv[1]) as apk:
+              paths = {entry.filename for entry in apk.infolist() if entry.file_size > 0}
+
+              def require(name, configs, suffix):
+                  for config in configs:
+                      path = files[name].get(config, "")
+                      if not path.endswith(suffix) or path not in paths:
+                          missing.append(f"{name} ({config or 'default'})")
+
+              for theme in ("morning", "night"):
+                  base = f"mipmap/icon_{theme}"
+                  require(base, ("anydpi",), ".xml")
+                  for name in (base, f"{base}_foreground", f"{base}_background"):
+                      require(name, ("", *densities), ".png")
+                  require(f"drawable/icon_13_{theme}", ("mdpi",), ".png")
+          # The assets alone are insufficient: each alias must select its own icon.
+          manifest = Path(sys.argv[3]).read_text()
+          alias_icons = {}
+          for attrs in re.findall(r"(?m)^\s*E: activity-alias[^\n]*\n((?:[ \t]+A:[^\n]*\n)*)", manifest):
+              alias = re.search(r':name\(0x[0-9a-f]+\)="([^"]+)"', attrs)
+              icon = re.search(r':icon\(0x[0-9a-f]+\)=@(0x[0-9a-f]+)', attrs)
+              if alias and icon:
+                  alias_icons[alias[1].rsplit(".", 1)[-1]] = names_by_id.get(icon[1])
+          for variant, expected in {
+              "Gold": "mipmap/icon", "Morning": "mipmap/icon_morning", "Night": "mipmap/icon_night",
+          }.items():
+              alias = f"BlackSite13{variant}"
+              if alias_icons.get(alias) != expected:
+                  missing.append(f"{alias} must point to {expected}, got {alias_icons.get(alias)}")
+          if missing:
+              for entry in missing:
+                  print(f"::error::launcher icon check failed: {entry}")
+              sys.exit(1)
+          PY
+          echo "launcher icon: aliases point to the right resources; both adaptive icons, all bitmap densities, and both small drawables are in the APK"
 
       # Manual runs publish the APK as a release asset, so it can be
       # downloaded on a phone as one file instead of unzipping an artifact.
